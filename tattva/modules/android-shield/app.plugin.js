@@ -14,11 +14,16 @@
  * those two processes. Nothing else in the app is changed: permissions, services
  * and the widget come from the library manifest and are merged by Gradle.
  *
+ * It also sets `android.r8.strictFullModeForKeepRules=false`. AGP 9 stopped keeping
+ * default constructors for keep rules that do not name them, and WorkManager 2.10
+ * (its Room database and InputMerger) still ships such rules. Without this the
+ * release build crashes at launch with NoSuchMethodException on WorkDatabase_Impl.
+ *
  * The edit is anchored on `super.onCreate()` / `super.onConfigurationChanged(...)`
  * and is idempotent. If an anchor is missing (a future template change) the
  * prebuild fails loudly instead of silently shipping React Native in `:shield`.
  */
-const { withMainApplication, createRunOncePlugin } = require('expo/config-plugins');
+const { withGradleProperties, withMainApplication, createRunOncePlugin } = require('expo/config-plugins');
 
 const TAG = 'tattva-android-shield';
 const GUARD_CALL = 'app.tattva.shield.ShieldProcess.isAuxiliaryProcess()';
@@ -50,11 +55,19 @@ function addAuxiliaryProcessGuards(source, language) {
   return result;
 }
 
-const withTattvaAndroidShield = (config) =>
-  withMainApplication(config, (mod) => {
+const R8_KEEP_RULES = 'android.r8.strictFullModeForKeepRules';
+
+const withTattvaAndroidShield = (config) => {
+  const guarded = withMainApplication(config, (mod) => {
     mod.modResults.contents = addAuxiliaryProcessGuards(mod.modResults.contents, mod.modResults.language);
     return mod;
   });
+  return withGradleProperties(guarded, (mod) => {
+    mod.modResults = mod.modResults.filter((item) => item.type !== 'property' || item.key !== R8_KEEP_RULES);
+    mod.modResults.push({ type: 'property', key: R8_KEEP_RULES, value: 'false' });
+    return mod;
+  });
+};
 
 module.exports = createRunOncePlugin(withTattvaAndroidShield, TAG, '1.0.0');
 module.exports.addAuxiliaryProcessGuards = addAuxiliaryProcessGuards;
