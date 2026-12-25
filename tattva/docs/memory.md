@@ -1,0 +1,106 @@
+# memory.md — Persistent Build Memory for Taत्त्व (Tattva)
+
+> **Agent Operating Protocol (Claude Fable 5.2):** Keep this file factual, lean, and append-only in the Session Log. Prune resolved blockers at the end of every sprint so outdated cautions never pile up. State explicit scopes and reasons instead of vague absolute rules.
+
+## 1. Non-Negotiable v1 Invariants
+
+1. **Brand vs. Search Split:** Render **`Taत्त्व`** in all UI, Ledger Cards, icons, and 9:16 share exports. Publish on App Store & Google Play as **`Tattva: Dopamine Detox & Quit`** so global English keyboards find `tattva` immediately.
+2. **Signature Mechanic ("Saved Against Burned Cash"):** Every completed replacement good habit or resisted urge MUST log a `ReclaimEvent` and display **`+$X.XX SAVED — Saved against the $Y,YYY/yr you were burning on [vice]`** alongside `minutesReclaimed`.
+3. **Cross-Platform Stack (All Phone Tiers):**
+   - **Primary:** **React Native (Expo SDK 58 / RN 0.88 New Arch + Hermes V1 + Reanimated 4)** + **decoupled native Kotlin (`modules/android-shield`) and Swift (`modules/ios-shield`)** extensions.
+   - **Critical Low-End Android Rule:** Android `AccessibilityService` MUST run in its own lightweight native Kotlin process and **never** boot the JS/Hermes runtime in the background. Avoid `react-native-skia` on Tier 0/1 (or force `opaque={true}` `SurfaceView` on Android—never default `TextureView`).
+   - **Reversal Trigger:** Flip to KMP Shared Logic + Native SwiftUI/Compose only if >60% of installs come from 2–3 GB RAM Indian Androids where 2 MB APK / <100 MB PSS is strictly required.
+4. **All Hardcoded & Well-Distinguished:** Zero untyped runtime JSON blobs or dynamic string keys for onboarding, copy, tokens, or motion. All 28 screens (`S01..S28`), copy registries (`core/copy/`), color/type tokens (`core/tokens/`), and spring curves (`core/motion/`) are compile-time typed TypeScript modules. Only store pricing/experiments live behind `services/commerce/StorePricingPort.ts`.
+5. **Adaptive 60/120fps Motion Floor:** Classify hardware at cold start into `Tier 0` (2–4 GB RAM / `isLowRamDevice` / `MPC <= 30` / thermal `.serious+`), `Tier 1` (mid-range), or `Tier 2` (120Hz flagship). Tier 0 uses opacity + `translationY` only (zero blur/shaders/particles). Honor `isReduceMotionEnabled` (iOS) and `ANIMATOR_DURATION_SCALE == 0f` (Android).
+6. **Zero-PII Local-First Privacy:** Encrypted local SQLite (`SQLite3MultipleCiphers`, 256-bit key in Keychain/Keystore) + iOS private CloudKit + Android Google Drive `appDataFolder` (`drive.appdata` non-sensitive scope, client-side encrypted) + `.enc` manual export. Zero developer servers storing user habits.
+7. **2026 Store & Policy Compliance:**
+   - **iOS:** SPM only (CocoaPods trunk read-only Dec 2, 2026); `FamilyControls` Distribution entitlement on all 4 targets; no pre-use rating prompt (fire only after 3rd `ReclaimEvent`).
+   - **Android:** `android:isAccessibilityTool="false"`; standalone Prominent Disclosure dialog + decline path + 5-step Play Console video; `foregroundServiceType="specialUse"` (never `shortService` or `dataSync` on `BOOT_COMPLETED`); **Google Play Billing Library v9** (v7 expired); display full annual price prominently (not divided monthly cost); clear stale AABs from all Play Console testing tracks; 1-tap `Erase All Data` in Vault.
+
+## 2. Canonical Directory Tree (Do Not Drift)
+
+```text
+tattva/
+├── src/
+│   ├── core/
+│   │   ├── tokens/           # Colors.ts, Typography.ts, Spacing.ts, TieredSurfaces.ts
+│   │   ├── motion/           # MotionSpecs.ts (snappy/gentle/celebration), DeviceTierResolver.ts
+│   │   ├── copy/             # OnboardingCopy.ts, LedgerCopy.ts, PaywallCopy.ts, ShieldCopy.ts
+│   │   ├── flags/            # FeatureFlags.ts (On | Off | TierGated)
+│   │   └── math/             # LedgerCalculator.ts, TaperPlanner.ts (+ 100% unit tests)
+│   ├── features/
+│   │   ├── onboarding/       # OnboardingStep.ts (S01..S28), OnboardingNavigator.tsx, steps/S01..S28.tsx
+│   │   ├── ledger/           # LedgerHomeScreen.tsx, BurnedVsSavedCard.tsx, ReclaimReceiptModal.tsx, UrgePanicModal.tsx
+│   │   ├── shield/           # ShieldTabScreen.tsx, OemFixWizard.tsx, ShieldHealthBanner.tsx
+│   │   ├── taper/            # TaperTabScreen.tsx, DailyAllowanceRing.tsx
+│   │   └── vault/            # VaultTabScreen.tsx, ShareReceiptExporter.tsx, BackupManager.tsx
+│   └── services/
+│       ├── storage/          # EncryptedDb.ts, CloudKitSync.ts, DriveAppDataSync.ts
+│       ├── commerce/         # StorePricingPort.ts, SuperwallAdapter.ts
+│       ├── analytics/        # MixpanelTracker.ts (zero Accessibility data)
+│       └── native-bridge/    # ShieldBridge.ts, WidgetBridge.ts
+├── modules/
+│   ├── ios-shield/           # Swift: FamilyControls, DeviceActivityMonitor, ShieldConfig, WidgetKit
+│   └── android-shield/       # Kotlin: AccessibilityService (Reels/Shorts + 1-swipe rule), specialUse FGS, OEM Wizard, AppWidget
+└── docs/
+    ├── Tattva_PDR_v1.md
+    └── memory.md
+```
+
+## 3. Hardcoded Contracts & SKUs
+
+- **Motion Constants:** `tattvaSnappy` (`dampingRatio: 1.0, stiffness: 1500`), `tattvaGentle` (`0.85, 300`), `tattvaCelebration` (`0.60, 300` — Tier 1/2 only), `tattvaReduced` (`150ms` opacity crossfade).
+- **Ledger Formula Contract:** `annualCashBurn = weeklySpend * 52` (or `dailyScrollHours * 365 * hourlyRate` for `$0`-spend `reels_only`); `lifetimeYearsLost = (dailyScrollHours * 365 * max(10, 80 - age)) / 8760`; `cashUnit = clamp((annualCashBurn / 365) / max(1, dailyTriggers), 0.50, 25.00)`; daily cap `1.25 * (annualCashBurn / 365)`.
+- **Superwall Placements:** `onboarding_complete`, `paywall_abandon`, `strict_mode_gate`, `widget_pro_tap`, `taper_plan_unlock`, `extra_habit_gate`, `streak_restore_099`, `lapsed_winback`.
+- **Store SKUs (iOS StoreKit 2 & Android Play Billing v9):** `tattva_annual_2999_t3d`, `tattva_annual_1499_exit50`, `tattva_monthly_999`, `tattva_lifetime_5999`, `tattva_restore_099`.
+
+## 4. Autonomy & Approval Boundaries (Claude Fable 5.2)
+
+**Execute without asking:**
+- Scaffolding, editing, and consolidating TypeScript/Swift/Kotlin modules, unit tests, animations, encrypted SQLite schemas, and `docs/`.
+- Running Jest/Vitest, `tsc`, Expo prebuild, Xcode/Gradle local builds, and Baseline Profile checks.
+- Updating the Build Checklist and Session Log in this file.
+
+**Ask for explicit confirmation before:**
+- Submitting builds, Play Console `AccessibilityService`/`specialUse` declarations, or App Store Connect metadata/pricing changes.
+- Launching/scaling live Meta/TikTok ad spend or sending external creator contracts.
+- Destructive production schema or CloudKit/Drive backup format migrations.
+
+## 5. Active v1 Build Checklist
+
+### Sprint 0 — Cross-Platform Foundation & Entitlements
+- [ ] Initialize Expo SDK 58 / RN 0.88 New Arch + Hermes V1 + Reanimated 4 workspace with SPM (iOS) and 16 KB page-size support (Android)
+- [ ] Request Apple `FamilyControls` Distribution entitlement across all 4 iOS targets
+- [ ] Build `core/tokens/`, `core/motion/` (`DeviceTierResolver` + `MotionSpecs`), `core/flags/`, and `core/copy/`
+
+### Sprint 1 — Core Math, Encrypted Storage & Zero-PII Sync
+- [ ] Implement `LedgerCalculator.ts` and `TaperPlanner.ts` with 100% unit test coverage
+- [ ] Implement encrypted SQLite (`SQLite3MultipleCiphers` + Keychain/Keystore) + iOS CloudKit + Android Drive `appDataFolder` + `.enc` export
+
+### Sprint 2 — Hardcoded 28-Screen Onboarding & Isolated Commerce
+- [ ] Implement compile-time `OnboardingStep.S01..S28` TSX screens (forking, permission priming, Android Prominent Disclosure, S22 10s live swap, S24 hold-to-sign pact)
+- [ ] Implement `services/commerce/StorePricingPort.ts` + Superwall (S25–S27 adaptive paywall + S28 50%-off exit) + Play Billing v9 (`PendingPurchasesParams`) + Mixpanel
+
+### Sprint 3 — Native iOS & Android Shields, OEM Survival & Widgets
+- [ ] Build `modules/ios-shield` (`FamilyControls`, `DeviceActivityMonitor` heartbeat, custom obsidian `ShieldConfiguration`, Lock Screen `WidgetKit`)
+- [ ] Build decoupled Kotlin `modules/android-shield` (Reels/Shorts-only `AccessibilityService` w/ +100/250/500ms retry, DM exclusion, 1-swipe friend-Reel grace, `specialUse` FGS, `WorkManager` heartbeat, `OemFixWizard`, `AppWidget`)
+- [ ] Verify 60fps locked performance on a 3–4 GB RAM Tier 0 Android test device and 120fps on a Tier 2 flagship
+
+### Sprint 4 — QA, 15-Language Localization & Store Submission
+- [ ] Verify StoreKit 2 & Play Billing v9 sandbox flows, Shield Heartbeat recovery, and 1-tap `Erase All Data`
+- [ ] Record Apple `FamilyControls` demo video & Google Play 5-step `AccessibilityService` + `specialUse` demo videos
+- [ ] Submit v1 to App Store Connect and Google Play Console (requires explicit user approval)
+
+## 6. Way Ahead — Future Coding Session Hooks (v2 → v4, 2027–2029)
+
+*Do not build in v1; keep interfaces cleanly decoupled so future sessions plug in directly:*
+- **v2 (`features/os-surfaces/`):** iOS Live Activities / Dynamic Island (`ActivityKit`, `<4 KB` payload, `LiveActivityIntent` + `ControlWidget` Action Button), Android 16+ Live Updates (`Notification.ProgressStyle` for active timed sessions only, max 96dp chip), Siri/Android voice-first zero-screen urge logging.
+- **v3 (`services/on-device-ai/` & `services/biometrics/`):** On-device private AI urge coach via Apple Foundation Models (8 GB RAM floor, 4,096-token window) + Android Gemini Nano / AICore & LiteRT-LM 0.21 (Gemma 4 E2B, 12 GB floor, deterministic fallback on Tier 0). Pre-emptive HRV stress-spike nudges via iOS HealthKit (`SDNN`) & Android Health Connect (`RMSSD` + `getChangesToken()`) with separate personal baselines.
+- **v4 (`services/real-sweep/`):** Real-money auto-sweep turning `+$X.XX SAVED` into real weekly sweeps—**India:** UPI AutoPay Intent Flow (RBI 2026 24h PDN, NPCI non-peak rules) into SEBI-regulated Liquid MF / Gold ETF via BSE StAR MF v2.0 (strictly avoid unregulated Digital Gold per SEBI PR 70/2025); **US:** Plaid Transfer API + Reg E into partner-bank FBO savings pot (zero app custody to avoid 49-state MTL / SEC RIA triggers).
+
+## 7. Session Log (Append-Only)
+
+### 2026-12-25 — Session 1 (Cross-Platform, Motion, Hardcoded & Futuristic Upgrade)
+- **Completed:** Completed unbiased 3-stack benchmark (RN/Expo vs. KMP+Native vs. Flutter vs. CMP), Android `AccessibilityService` + OEM survival audit, Tier 0/1/2 adaptive 60/120fps motion spec, hardcoded modular architecture, and v2–v4 futuristic roadmap. Upgraded `Tattva_PDR_v1.md` to v2.0 and rewrote `memory.md` to match.
+- **Verified:** All 2026 store deadlines locked (CocoaPods read-only Dec 2, 2026; Play Billing v7 expired → target v9; Oct 29, 2026 Play Accessibility policy; RBI 2026 E-mandate & SEBI Nov 2025 Digital Gold warning).
+- **Next Exact Task:** Sprint 0 — initialize Expo SDK 58 / RN 0.88 workspace and write `core/tokens/`, `core/motion/`, `core/copy/`, and `core/math/` (`LedgerCalculator` + unit tests).

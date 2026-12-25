@@ -1,0 +1,195 @@
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+
+import { useApp } from "../../shell/AppContext.tsx";
+import { dayNumber } from "../../shell/AppLogic.ts";
+import { LedgerCopy, LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
+import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
+import {
+  calculateDailyCashCap,
+  calculateLedgerSummary,
+  startOfLocalDayMs,
+  sumCashSavedBetween,
+} from "../../core/math/LedgerCalculator.ts";
+import type { ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
+import { Colors } from "../../core/tokens/Colors.ts";
+import { Radii, Spacing } from "../../core/tokens/Spacing.ts";
+import { PrimaryButton, SecondaryButton } from "../../core/ui/Buttons.tsx";
+import { Card } from "../../core/ui/Surfaces.tsx";
+import { Txt } from "../../core/ui/Txt.tsx";
+import { useGate } from "../paywall/PaywallGate.tsx";
+import { useShareReceipt } from "../vault/ShareReceiptExporter.tsx";
+import { BurnedVsSavedCard } from "./BurnedVsSavedCard.tsx";
+import { ReclaimReceiptModal } from "./ReclaimReceiptModal.tsx";
+import { UrgePanicModal } from "./UrgePanicModal.tsx";
+
+const RECENT_RECEIPTS = 5;
+
+interface LedgerHomeScreenProps {
+  /** The user arrived from the Shield block screen, so the next swap counts as a completed Shield swap. */
+  readonly shieldSwapPending: boolean;
+  readonly onShieldSwapHandled: () => void;
+}
+
+export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: LedgerHomeScreenProps) {
+  const app = useApp();
+  const gate = useGate();
+  const shareReceipt = useShareReceipt();
+  const { snapshot, money, env } = app;
+  const [receipt, setReceipt] = useState<ReclaimEvent | null>(null);
+  const [urgeOpen, setUrgeOpen] = useState(false);
+
+  const profile = snapshot.profile;
+  const summary = useMemo(
+    () => (profile === null ? null : calculateLedgerSummary(profile, snapshot.events)),
+    [profile, snapshot.events],
+  );
+  if (profile === null || summary === null) return null;
+
+  const now = Date.now();
+  const dayStart = startOfLocalDayMs(now, env.utcOffsetMinutes);
+  const todaySaved = sumCashSavedBetween(snapshot.events, dayStart, dayStart + 86_400_000);
+  const dailyCap = calculateDailyCashCap(profile);
+  const startedAt = snapshot.settings.onboardingCompletedAtMs ?? now;
+
+  const log = async (eventType: ReclaimEventType, title: string, minutes: number) => {
+    const event = await app.logReclaim(eventType, title, minutes);
+    if (event !== null) setReceipt(event);
+  };
+
+  const swap = (title: string, minutes: number) => {
+    // A lapsed Ledger stays readable; logging new reclaims needs an active plan.
+    if (!gate.allow("lapsedWinback")) return;
+    const eventType: ReclaimEventType = shieldSwapPending ? "shield_completed" : "habit_swap";
+    onShieldSwapHandled();
+    void log(eventType, title, minutes);
+  };
+
+  const recent = snapshot.events.slice(-RECENT_RECEIPTS).reverse();
+
+  return (
+    <View style={styles.root} testID="ledger-home">
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <View style={styles.titleRow}>
+          <Txt variant="headline">{LedgerHomeCopy.greeting(profile.firstName)}</Txt>
+          <Txt variant="caption" color="accentTattva">
+            {LedgerHomeCopy.dayStamp(dayNumber(startedAt, now))}
+          </Txt>
+        </View>
+
+        {app.mode === "lapsed" ? (
+          <Card style={styles.lapsed}>
+            <Txt>{PaywallCopy.lapsedBanner}</Txt>
+            <PrimaryButton label={PaywallCopy.lapsedCta} onPress={() => gate.allow("lapsedWinback")} />
+          </Card>
+        ) : null}
+
+        <BurnedVsSavedCard
+          testID="ledger-card"
+          burnedValue={money(summary.annualCashBurn)}
+          savedValue={money(summary.totalCashSaved)}
+          stamp={LedgerHomeCopy.minutesTotal(summary.totalMinutesReclaimed)}
+          footer={LedgerHomeCopy.todayLine(money(todaySaved), money(dailyCap))}
+        />
+        {summary.lifetimeYearsLost > 0 ? (
+          <Txt variant="caption" color="textSecondary">
+            {LedgerCopy.burnedDebtSummary(money(summary.annualCashBurn), summary.lifetimeYearsLost)}
+          </Txt>
+        ) : null}
+        {todaySaved >= dailyCap ? (
+          <Txt variant="caption" color="textSecondary">
+            {LedgerCopy.dailyCapReachedNote}
+          </Txt>
+        ) : null}
+
+        <Txt variant="title">{LedgerHomeCopy.habitsHeader}</Txt>
+        {snapshot.habits.map((habit) => (
+          <View key={habit.id} style={styles.habit}>
+            <View style={styles.habitText}>
+              <Txt variant="bodyBold">{habit.title}</Txt>
+              <Txt variant="caption" color="textSecondary">
+                {LedgerHomeCopy.habitMinutes(habit.minutes)}
+              </Txt>
+            </View>
+            <View style={styles.habitButton}>
+              <PrimaryButton
+                testID={`swap-${habit.id}`}
+                label={LedgerHomeCopy.habitSwapCta}
+                tone="accentReclaimed"
+                onPress={() => swap(habit.title, habit.minutes)}
+              />
+            </View>
+          </View>
+        ))}
+
+        <SecondaryButton
+          testID="urge-open"
+          label={LedgerHomeCopy.urgeCta}
+          onPress={() => {
+            if (gate.allow("lapsedWinback")) setUrgeOpen(true);
+          }}
+        />
+
+        <Txt variant="title">{LedgerHomeCopy.recentHeader}</Txt>
+        {recent.length === 0 ? (
+          <Txt color="textSecondary">{LedgerHomeCopy.emptyReceipts}</Txt>
+        ) : (
+          recent.map((event) => (
+            <View key={event.id} style={styles.receiptRow}>
+              <Txt style={styles.habitText} numberOfLines={1}>
+                {event.habitTitle}
+              </Txt>
+              <Txt variant="receiptMono" color="accentReclaimed">
+                {LedgerCopy.savedBadge(money(event.cashSaved))}
+              </Txt>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      <UrgePanicModal
+        visible={urgeOpen}
+        onCancel={() => setUrgeOpen(false)}
+        onComplete={() => {
+          setUrgeOpen(false);
+          void log("urge_beat", LedgerHomeCopy.urgeHabitTitle, 1);
+        }}
+      />
+      <ReclaimReceiptModal
+        event={receipt}
+        currencyCode={env.currencyCode}
+        locale={env.locale}
+        onClose={() => setReceipt(null)}
+        {...(shareReceipt.available ? { onShare: () => void shareReceipt.share().catch(() => undefined) } : {})}
+      />
+      {shareReceipt.canvas}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  body: { padding: Spacing.xxl, gap: Spacing.lg },
+  titleRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: Spacing.md },
+  lapsed: { borderColor: Colors.accentTattva },
+  habit: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: Radii.lg,
+    backgroundColor: Colors.bgElevated,
+    borderWidth: 1,
+    borderColor: Colors.surfaceBorder,
+  },
+  habitText: { flex: 1, gap: Spacing.xs },
+  habitButton: { minWidth: 104 },
+  receiptRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.surfaceBorder,
+  },
+});

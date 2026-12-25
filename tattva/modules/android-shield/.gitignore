@@ -1,0 +1,6 @@
+# Gradle / Kotlin build output (app build and the standalone harnesses under tools/)
+build/
+.gradle/
+.kotlin/
+*.class
+local.properties

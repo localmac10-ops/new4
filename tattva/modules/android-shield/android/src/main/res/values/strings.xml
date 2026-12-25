@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!--
+    The copy registry of the app is src/core/copy (TypeScript). Native code that runs
+    without React Native (accessibility settings, notifications, widget placeholders,
+    block-screen fallbacks) cannot read it, so those strings live here. Keep them in
+    step with ShieldCopy.ts.
+  -->
+  <string name="tattva_shield_wordmark" translatable="false">Taत्त्व</string>
+
+  <!-- URL scheme of the app (app.config.ts `scheme`). Used for <scheme>://swap?source=shield. -->
+  <string name="tattva_shield_url_scheme" translatable="false">tattva</string>
+
+  <!-- Shown by Android in Settings > Accessibility. Play policy: say plainly what is used and why. -->
+  <string name="tattva_shield_accessibility_label">Taत्त्व Shield</string>
+  <string name="tattva_shield_accessibility_summary">Blocks Instagram Reels, YouTube Shorts and TikTok feeds. Works only on this device.</string>
+  <string name="tattva_shield_accessibility_description">Taत्त्व uses Android\'s AccessibilityService API strictly on this device to detect when you open the Instagram Reels, YouTube Shorts or TikTok feed, so it can stop infinite scrolling while your DMs and regular videos stay open.\n\nIt looks only at the screen layout of those three apps. It never reads passwords, messages or anything you type, never takes screenshots, and never sends Accessibility data off your device.</string>
+
+  <!-- specialUse foreground service -->
+  <string name="tattva_shield_channel_status">Shield status</string>
+  <string name="tattva_shield_channel_repair">Shield repair</string>
+  <string name="tattva_shield_fgs_title">Taत्त्व Shield is on</string>
+  <string name="tattva_shield_fgs_text">Reels, Shorts and TikTok feeds are blocked.</string>
+
+  <!-- Heartbeat: mirrors ShieldCopy.heartbeatDegradedBanner -->
+  <string name="tattva_shield_repair_title">Repair Shield</string>
+  <string name="tattva_shield_repair_text">Your phone paused Taत्त्व Shield in the background. Tap to restore blocking in 10 seconds.</string>
+
+  <!-- Block screen fallbacks, used only until the app calls setOverlayContext -->
+  <string name="tattva_shield_block_title">Taत्त्व Shield Active</string>
+  <string name="tattva_shield_block_body">Tap to swap this urge for a good habit.</string>
+  <string name="tattva_shield_block_button">Swap Habit</string>
+
+  <!-- Widget -->
+  <string name="tattva_widget_label">Taत्त्व</string>
+  <string name="tattva_widget_description">Total saved, today saved, and a one-tap habit log.</string>
+  <string name="tattva_widget_placeholder_total">—</string>
+  <string name="tattva_widget_placeholder_today">Open Taत्त्व to start</string>
+  <!-- %1$s is the quick-log button label; shown while taps wait for the app to pick them up. -->
+  <string name="tattva_widget_logged_format">%1$s ✓</string>
+</resources>

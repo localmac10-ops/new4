@@ -1,0 +1,63 @@
+import type { ShieldStatus } from "../services/native-bridge/ShieldBridge.ts";
+import type { AppSettings } from "../services/storage/StoreTypes.ts";
+
+const DAY_MS = 86_400_000;
+
+/** Local calendar day as YYYY-MM-DD. `utcOffsetMinutes` is east-positive. */
+export function localDayKey(nowMs: number, utcOffsetMinutes: number): string {
+  return new Date(nowMs + utcOffsetMinutes * 60_000).toISOString().slice(0, 10);
+}
+
+/** 1-based day counter since `startMs`. */
+export function dayNumber(startMs: number, nowMs: number): number {
+  return Math.max(1, Math.floor((nowMs - startMs) / DAY_MS) + 1);
+}
+
+/** 1-based taper week, or "finished" once every week of the plan has passed. */
+export function currentTaperWeek(
+  startedAtMs: number,
+  nowMs: number,
+  totalWeeks: number,
+): number | "finished" {
+  const week = Math.floor(Math.max(0, nowMs - startedAtMs) / (7 * DAY_MS)) + 1;
+  return week > totalWeeks ? "finished" : week;
+}
+
+/** The finish line shown in onboarding: today plus the taper length. */
+export function resetDateMs(startMs: number, targetQuitWeeks: number): number {
+  return startMs + targetQuitWeeks * 7 * DAY_MS;
+}
+
+export type AccessMode = "onboarding" | "active" | "lapsed";
+
+/**
+ * New users meet a hard paywall, so onboarding only completes with a purchase.
+ * Someone who paid before and no longer does keeps a read-only Ledger ("lapsed").
+ */
+export function accessMode(entitled: boolean, settings: AppSettings, hasProfile: boolean): AccessMode {
+  if (!hasProfile || settings.onboardingCompletedAtMs === null) return "onboarding";
+  if (entitled) return "active";
+  return settings.hasEverBeenEntitled ? "lapsed" : "onboarding";
+}
+
+/** Store policy: ask for a rating only after real use, once. */
+export const RATING_PROMPT_EVENT_COUNT = 3;
+export function shouldPromptRating(eventCount: number, alreadyShown: boolean): boolean {
+  return !alreadyShown && eventCount >= RATING_PROMPT_EVENT_COUNT;
+}
+
+/** The Android service writes a heartbeat about every 15 minutes; two missed beats means the OEM killed it. */
+export const HEARTBEAT_STALE_MS = 35 * 60_000;
+
+/** The user wants blocking on, but the OS side is not doing it. */
+export function isShieldDegraded(
+  shieldEnabled: boolean,
+  status: ShieldStatus,
+  nowMs: number,
+  platform: string,
+): boolean {
+  if (!shieldEnabled) return false;
+  if (status.authorization !== "approved" || !status.blockingActive) return true;
+  if (platform !== "android") return false;
+  return status.lastHeartbeatMs === null || nowMs - status.lastHeartbeatMs > HEARTBEAT_STALE_MS;
+}

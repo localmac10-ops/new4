@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Mirrors src/core/tokens/Colors.ts -->
+  <color name="tattva_shield_obsidian">#0A0A0C</color>
+  <color name="tattva_shield_elevated">#141418</color>
+  <color name="tattva_shield_border">#24242C</color>
+  <color name="tattva_shield_accent">#F59E0B</color>
+  <color name="tattva_shield_text_primary">#FFFFFF</color>
+  <color name="tattva_shield_text_secondary">#A1A1AA</color>
+</resources>

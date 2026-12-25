@@ -1,0 +1,386 @@
+import { getLocales } from "expo-localization";
+import * as StoreReview from "expo-store-review";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState, Platform } from "react-native";
+
+import { LedgerHomeCopy } from "../core/copy/LedgerCopy.ts";
+import { ShieldCopy, ShieldTabCopy } from "../core/copy/ShieldCopy.ts";
+import {
+  calculateAnnualCashBurn,
+  calculateLedgerSummary,
+  createReclaimEvent,
+  formatCurrency,
+  startOfLocalDayMs,
+  sumCashSavedBetween,
+} from "../core/math/LedgerCalculator.ts";
+import type { BurnProfile, ReclaimEvent, ReclaimEventType } from "../core/math/types.ts";
+import { createAnalyticsTracker, type AnalyticsTracker } from "../services/analytics/MixpanelTracker.ts";
+import { createStorePricingPort } from "../services/commerce/createStorePricingPort.ts";
+import {
+  FALLBACK_CATALOG,
+  type ProductCatalog,
+  type PurchaseOutcome,
+  type SkuKey,
+  type StorePricingPort,
+} from "../services/commerce/StorePricingPort.ts";
+import {
+  getShieldStatus,
+  SHIELD_UNAVAILABLE_STATUS,
+  ShieldBridge,
+  type ShieldStatus,
+} from "../services/native-bridge/ShieldBridge.ts";
+import { WidgetBridge } from "../services/native-bridge/WidgetBridge.ts";
+import { cancelAllReminders, scheduleTrialEndingReminder } from "../services/notifications/Reminders.ts";
+import type { CloudBackupPort } from "../services/storage/CloudBackupPort.ts";
+import { CloudKitSync } from "../services/storage/CloudKitSync.ts";
+import { DriveAppDataSync } from "../services/storage/DriveAppDataSync.ts";
+import { openStore } from "../services/storage/openStore";
+import {
+  EMPTY_SNAPSHOT,
+  type AppSettings,
+  type AppSnapshot,
+  type HabitReplacement,
+  type TaperLogEntry,
+  type TattvaStore,
+} from "../services/storage/StoreTypes.ts";
+import { accessMode, shouldPromptRating, type AccessMode } from "./AppLogic.ts";
+
+export interface AppEnvironment {
+  readonly locale: string;
+  readonly currencyCode: string;
+  readonly platform: typeof Platform.OS;
+  readonly utcOffsetMinutes: number;
+}
+
+export interface AppContextValue {
+  readonly env: AppEnvironment;
+  readonly snapshot: AppSnapshot;
+  readonly entitled: boolean;
+  readonly mode: AccessMode;
+  readonly catalog: ProductCatalog;
+  readonly shieldStatus: ShieldStatus;
+  readonly commerce: StorePricingPort;
+  readonly analytics: AnalyticsTracker;
+  readonly cloud: CloudBackupPort;
+  /** Formats an amount in the profile's currency and the device locale. */
+  money(amount: number): string;
+  saveOnboardingDraft(profile: BurnProfile, habits: readonly HabitReplacement[], settings: AppSettings, firstEvent: ReclaimEvent | null): Promise<void>;
+  completeOnboarding(): Promise<void>;
+  /** Logs a ReclaimEvent. Resolves null when there is no profile. */
+  logReclaim(eventType: ReclaimEventType, habitTitle: string, minutes: number, timestampMs?: number): Promise<ReclaimEvent | null>;
+  updateSettings(patch: Partial<AppSettings>): Promise<void>;
+  saveProfile(profile: BurnProfile): Promise<void>;
+  replaceHabits(habits: readonly HabitReplacement[]): Promise<void>;
+  setTaperLog(entry: TaperLogEntry): Promise<void>;
+  importSnapshot(snapshot: AppSnapshot): Promise<void>;
+  eraseEverything(): Promise<void>;
+  purchase(sku: SkuKey): Promise<PurchaseOutcome>;
+  restorePurchases(): Promise<boolean>;
+  /** Re-reads the entitlement from the store without showing any store UI. */
+  refreshEntitlement(): Promise<boolean>;
+  refreshShieldStatus(): Promise<ShieldStatus>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function useApp(): AppContextValue {
+  const value = useContext(AppContext);
+  if (value === null) throw new Error("useApp must be used inside AppProvider");
+  return value;
+}
+
+function readEnvironment(): AppEnvironment {
+  const device = getLocales()[0];
+  return {
+    locale: device?.languageTag ?? "en-US",
+    currencyCode: device?.currencyCode ?? "USD",
+    platform: Platform.OS,
+    utcOffsetMinutes: -new Date().getTimezoneOffset(),
+  };
+}
+
+function newId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+interface Loaded {
+  readonly store: TattvaStore;
+  readonly commerce: StorePricingPort;
+  readonly analytics: AnalyticsTracker;
+}
+
+interface AppProviderProps {
+  readonly children: ReactNode;
+  readonly renderLoading: () => ReactNode;
+  readonly renderLoadError: (retry: () => void) => ReactNode;
+}
+
+export function AppProvider({ children, renderLoading, renderLoadError }: AppProviderProps) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [snapshot, setSnapshot] = useState<AppSnapshot>(EMPTY_SNAPSHOT);
+  const [entitled, setEntitled] = useState(false);
+  const [catalog, setCatalog] = useState<ProductCatalog>(FALLBACK_CATALOG);
+  const [shieldStatus, setShieldStatus] = useState<ShieldStatus>(SHIELD_UNAVAILABLE_STATUS);
+  const deviceEnv = useMemo(readEnvironment, []);
+
+  // The latest snapshot for callbacks that run after awaits.
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadFailed(false);
+    (async () => {
+      const store = await openStore();
+      const initial = await store.load();
+      const commerce = createStorePricingPort();
+      const analytics = createAnalyticsTracker();
+      const isEntitled = await commerce.isEntitled().catch(() => false);
+      let settings = initial.settings;
+      if (isEntitled && !settings.hasEverBeenEntitled) {
+        settings = { ...settings, hasEverBeenEntitled: true };
+        await store.saveSettings(settings);
+      }
+      if (cancelled) return;
+      setSnapshot({ ...initial, settings });
+      setEntitled(isEntitled);
+      setLoaded({ store, commerce, analytics });
+      void commerce.getProducts().then((products) => {
+        if (!cancelled) setCatalog(products);
+      });
+      void getShieldStatus().then((status) => {
+        if (!cancelled) setShieldStatus(status);
+      }).catch(() => undefined);
+    })().catch(() => {
+      // Fail closed: never fall back to an unencrypted store.
+      if (!cancelled) setLoadFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const env: AppEnvironment = useMemo(
+    () => ({ ...deviceEnv, currencyCode: snapshot.profile?.currencyCode ?? deviceEnv.currencyCode }),
+    [deviceEnv, snapshot.profile?.currencyCode],
+  );
+
+  const money = useCallback(
+    (amount: number) => formatCurrency(amount, env.currencyCode, env.locale),
+    [env.currencyCode, env.locale],
+  );
+
+  const refreshShieldStatus = useCallback(async () => {
+    const status = await getShieldStatus().catch(() => SHIELD_UNAVAILABLE_STATUS);
+    setShieldStatus(status);
+    return status;
+  }, []);
+
+  const store = loaded?.store ?? null;
+
+  const logReclaim = useCallback<AppContextValue["logReclaim"]>(
+    async (eventType, habitTitle, minutes, timestampMs = Date.now()) => {
+      const current = snapshotRef.current;
+      if (store === null || current.profile === null) return null;
+      const dayStart = startOfLocalDayMs(timestampMs, deviceEnv.utcOffsetMinutes);
+      const event = createReclaimEvent({
+        id: newId(),
+        timestampMs,
+        eventType,
+        habitTitle,
+        minutesReclaimed: minutes,
+        profile: current.profile,
+        cashAlreadyCreditedToday: sumCashSavedBetween(current.events, dayStart, dayStart + 86_400_000),
+      });
+      await store.appendEvent(event);
+      const events = [...current.events, event];
+      let settings = current.settings;
+      if (shouldPromptRating(events.length, settings.ratingPromptShown)) {
+        settings = { ...settings, ratingPromptShown: true };
+        await store.saveSettings(settings);
+        if (Platform.OS !== "web" && (await StoreReview.isAvailableAsync().catch(() => false))) {
+          void StoreReview.requestReview().catch(() => undefined);
+        }
+      }
+      snapshotRef.current = { ...current, events, settings };
+      setSnapshot(snapshotRef.current);
+      loaded?.analytics.track({ name: "reclaim_logged", eventType, dailyCapHit: event.dailyCapHit });
+      return event;
+    },
+    [store, loaded, deviceEnv.utcOffsetMinutes],
+  );
+
+  // Keep the native surfaces (block screen, widget) in step with the Ledger.
+  const profile = snapshot.profile;
+  const firstHabit = snapshot.habits[0];
+  const totalSaved = profile === null ? 0 : calculateLedgerSummary(profile, snapshot.events).totalCashSaved;
+  const todayStart = startOfLocalDayMs(Date.now(), deviceEnv.utcOffsetMinutes);
+  const todaySaved = sumCashSavedBetween(snapshot.events, todayStart, todayStart + 86_400_000);
+  useEffect(() => {
+    if (profile === null) return;
+    void ShieldBridge?.setOverlayContext({
+      title: ShieldCopy.iosShieldOverlayTitle,
+      body: ShieldCopy.iosShieldOverlayBody(money(calculateAnnualCashBurn(profile))),
+      primaryButton: ShieldTabCopy.overlayPrimaryButton,
+    }).catch(() => undefined);
+    void WidgetBridge?.syncState({
+      wordmark: "Taत्त्व",
+      totalSavedLabel: money(totalSaved),
+      todaySavedLabel: money(todaySaved),
+      quickLogHabitId: firstHabit?.id ?? null,
+      quickLogHabitTitle: firstHabit?.title ?? null,
+      quickLogButtonLabel: LedgerHomeCopy.habitSwapCta,
+    }).catch(() => undefined);
+  }, [profile, firstHabit?.id, firstHabit?.title, totalSaved, todaySaved, money]);
+
+  // Taps on the Lock Screen widget are recorded natively; turn them into ReclaimEvents here.
+  const drainWidgetLogs = useCallback(async () => {
+    if (WidgetBridge === null) return;
+    const pending = await WidgetBridge.drainPendingLogs();
+    for (const log of pending) {
+      const habit = snapshotRef.current.habits.find((h) => h.id === log.habitId);
+      if (habit !== undefined) await logReclaim("habit_swap", habit.title, habit.minutes, log.timestampMs);
+    }
+  }, [logReclaim]);
+
+  const mode = accessMode(entitled, snapshot.settings, snapshot.profile !== null);
+
+  useEffect(() => {
+    if (loaded === null) return;
+    const onActive = () => {
+      void refreshShieldStatus();
+      void loaded.commerce.isEntitled().then(setEntitled).catch(() => undefined);
+      if (mode === "active") void drainWidgetLogs().catch(() => undefined);
+    };
+    onActive();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") onActive();
+    });
+    return () => subscription.remove();
+  }, [loaded, mode, refreshShieldStatus, drainWidgetLogs]);
+
+  const value = useMemo<AppContextValue | null>(() => {
+    if (loaded === null) return null;
+    const { store: db, commerce, analytics } = loaded;
+
+    const commit = (next: AppSnapshot) => {
+      snapshotRef.current = next;
+      setSnapshot(next);
+    };
+    const markEntitled = async () => {
+      setEntitled(true);
+      const current = snapshotRef.current;
+      if (!current.settings.hasEverBeenEntitled) {
+        const settings = { ...current.settings, hasEverBeenEntitled: true };
+        await db.saveSettings(settings);
+        commit({ ...current, settings });
+      }
+    };
+
+    return {
+      env,
+      snapshot,
+      entitled,
+      mode,
+      catalog,
+      shieldStatus,
+      commerce,
+      analytics,
+      cloud: Platform.OS === "android" ? DriveAppDataSync : CloudKitSync,
+      money,
+      logReclaim,
+      refreshShieldStatus,
+
+      async saveOnboardingDraft(profile, habits, settings, firstEvent) {
+        await db.saveProfile(profile);
+        await db.replaceHabits(habits);
+        await db.saveSettings(settings);
+        const events = snapshotRef.current.events;
+        if (firstEvent !== null && !events.some((e) => e.id === firstEvent.id)) {
+          await db.appendEvent(firstEvent);
+          commit({ ...snapshotRef.current, profile, habits, settings, events: [...events, firstEvent] });
+        } else {
+          commit({ ...snapshotRef.current, profile, habits, settings });
+        }
+      },
+
+      async completeOnboarding() {
+        const current = snapshotRef.current;
+        const settings = { ...current.settings, onboardingCompletedAtMs: Date.now() };
+        await db.saveSettings(settings);
+        commit({ ...current, settings });
+        analytics.track({ name: "onboarding_completed" });
+      },
+
+      async updateSettings(patch) {
+        const current = snapshotRef.current;
+        const settings = { ...current.settings, ...patch };
+        await db.saveSettings(settings);
+        commit({ ...current, settings });
+      },
+
+      async saveProfile(profile) {
+        await db.saveProfile(profile);
+        commit({ ...snapshotRef.current, profile });
+      },
+
+      async replaceHabits(habits) {
+        await db.replaceHabits(habits);
+        commit({ ...snapshotRef.current, habits });
+      },
+
+      async setTaperLog(entry) {
+        await db.setTaperLog(entry);
+        const current = snapshotRef.current;
+        commit({
+          ...current,
+          taperLogs: [...current.taperLogs.filter((l) => l.dayKey !== entry.dayKey), entry],
+        });
+      },
+
+      async importSnapshot(next) {
+        await db.replaceAll(next);
+        commit(await db.load());
+      },
+
+      async eraseEverything() {
+        await ShieldBridge?.setBlockingEnabled(false).catch(() => undefined);
+        await cancelAllReminders().catch(() => undefined);
+        const cloud = Platform.OS === "android" ? DriveAppDataSync : CloudKitSync;
+        if (await cloud.isAvailable().catch(() => false)) await cloud.remove();
+        await db.eraseAll();
+        analytics.track({ name: "erase_all_data" });
+        commit(await db.load());
+      },
+
+      async purchase(sku) {
+        const outcome = await commerce.purchase(sku);
+        analytics.track({ name: "purchase_result", sku, outcome: outcome.type });
+        if (outcome.type === "purchased") {
+          await markEntitled();
+          await scheduleTrialEndingReminder(Date.now(), catalog[sku].trialDays).catch(() => undefined);
+        }
+        return outcome;
+      },
+
+      async restorePurchases() {
+        const restored = await commerce.restore().catch(() => false);
+        if (restored) await markEntitled();
+        return restored;
+      },
+
+      async refreshEntitlement() {
+        const active = await commerce.isEntitled().catch(() => false);
+        if (active) await markEntitled();
+        else setEntitled(false);
+        return active;
+      },
+    };
+  }, [loaded, env, snapshot, entitled, mode, catalog, shieldStatus, money, logReclaim, refreshShieldStatus]);
+
+  if (loadFailed) return <>{renderLoadError(() => setAttempt((n) => n + 1))}</>;
+  if (value === null) return <>{renderLoading()}</>;
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}

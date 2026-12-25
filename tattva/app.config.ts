@@ -1,0 +1,66 @@
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+/**
+ * Store identifiers are placeholders until the real App Store / Play Console
+ * records exist. Changing them later changes the App Group, CloudKit container
+ * and Play package, so settle them before the first store upload.
+ */
+const IOS_BUNDLE_ID = "app.tattva.detox";
+const ANDROID_PACKAGE = "app.tattva.detox";
+const APP_GROUP = `group.${IOS_BUNDLE_ID}`;
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: "Taत्त्व",
+  slug: "tattva",
+  scheme: "tattva",
+  version: "1.0.0",
+  orientation: "portrait",
+  userInterfaceStyle: "dark",
+  backgroundColor: "#0A0A0C",
+  icon: "./assets/icon.png",
+  ios: {
+    bundleIdentifier: IOS_BUNDLE_ID,
+    supportsTablet: false,
+    entitlements: {
+      "com.apple.developer.family-controls": true,
+      "com.apple.security.application-groups": [APP_GROUP],
+      "com.apple.developer.icloud-container-identifiers": [`iCloud.${IOS_BUNDLE_ID}`],
+      "com.apple.developer.icloud-services": ["CloudKit"],
+    },
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: ANDROID_PACKAGE,
+    adaptiveIcon: {
+      backgroundColor: "#0A0A0C",
+      foregroundImage: "./assets/android-icon-foreground.png",
+      monochromeImage: "./assets/android-icon-monochrome.png",
+    },
+    permissions: [
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+    ],
+  },
+  plugins: [
+    "expo-secure-store",
+    ["expo-sqlite", { useSQLCipher: true }],
+    "expo-localization",
+    "expo-sharing",
+    "expo-notifications",
+    [
+      "expo-build-properties",
+      {
+        android: { minSdkVersion: 29 },
+        ios: { deploymentTarget: "17.0" },
+      },
+    ],
+  ],
+  extra: {
+    appGroup: APP_GROUP,
+  },
+});

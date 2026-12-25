@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RemoteViews layout: only LinearLayout, FrameLayout and TextView, which every launcher supports. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/tattva_widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/tattva_widget_background"
+  android:orientation="vertical"
+  android:padding="14dp">
+
+  <TextView
+    android:id="@+id/tattva_widget_wordmark"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/tattva_shield_wordmark"
+    android:textColor="@color/tattva_shield_accent"
+    android:textSize="13sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/tattva_widget_total"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/tattva_widget_placeholder_total"
+    android:textColor="@color/tattva_shield_text_primary"
+    android:textSize="24sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/tattva_widget_today"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/tattva_widget_placeholder_today"
+    android:textColor="@color/tattva_shield_text_secondary"
+    android:textSize="12sp" />
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <TextView
+    android:id="@+id/tattva_widget_quick_log"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/tattva_widget_button"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:minHeight="40dp"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp"
+    android:textColor="@color/tattva_shield_obsidian"
+    android:textSize="14sp"
+    android:textStyle="bold"
+    android:visibility="gone" />
+</LinearLayout>

@@ -1,0 +1,11 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": [
+      "app.tattva.shield.TattvaShieldModule",
+      "app.tattva.shield.TattvaDeviceModule",
+      "app.tattva.shield.TattvaWidgetModule",
+      "app.tattva.shield.TattvaCloudBackupModule"
+    ]
+  }
+}
