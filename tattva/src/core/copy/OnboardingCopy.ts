@@ -43,7 +43,7 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
   },
   S07: {
     headline: "When do cravings or doomscrolling hit hardest?",
-    subhead: "Pick all that apply so your Shield activates before you slip.",
+    subhead: "Pick all that apply. We time your reminders around them.",
     cta: "Continue",
   },
   S08: {
@@ -53,7 +53,7 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
   },
   S09: {
     headline: "How old are you?",
-    subhead: "Used strictly on-device to calculate your remaining years reclaimed.",
+    subhead: "Stays on this phone. Used only to estimate the years scrolling costs you.",
     cta: "Continue",
   },
   S10: {
@@ -97,7 +97,7 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
     cta: "Continue",
   },
   S18: {
-    headline: "Lock 3 to 5 trigger feeds (keep essentials open).",
+    headline: "Lock your trigger feeds (keep essentials open).",
     subhead: "Targeted friction beats blocking your entire phone.",
     cta: "Save Shield Rules",
   },
@@ -123,7 +123,7 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
   },
   S23: {
     headline: "Your habits never touch our servers.",
-    subhead: "100% on-device encrypted SQLite + your private iCloud or Google Drive AppData.",
+    subhead: "Everything sits in an encrypted database on this phone. Backups are optional.",
     cta: "Continue to Pledge",
   },
   S24: {
@@ -132,13 +132,13 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
     cta: "Hold to Commit",
   },
   S25: {
-    headline: "We want you to reclaim your first week for free.",
+    headline: "Start your reset free for 3 days.",
     subhead: "No Payment Due Now.",
     cta: "Try for $0.00",
   },
   S26: {
     headline: "We'll send a reminder before your trial ends.",
-    subhead: "Cancel anytime in one tap inside App Store or Google Play.",
+    subhead: "Cancel anytime in your App Store or Google Play subscription settings.",
     cta: "Continue for $0.00",
   },
   S27: {
@@ -239,6 +239,8 @@ export const OnboardingDetailCopy = {
   s19MockAllow: "Allow",
   s19MockDeny: "Don't Allow",
   s19Skip: "Not now",
+  /** Android widgets sit on the Home Screen. The registry headline describes the iOS Lock Screen widget. */
+  s20AndroidHeadline: "Log a habit swap in 1 tap from your Home Screen.",
   s20WidgetButton: (habitTitle: string): string => `Log ${habitTitle}`,
   s21Proof: [
     "Blocks the Reels and Shorts feed, not the whole app.",
@@ -249,7 +251,7 @@ export const OnboardingDetailCopy = {
   s22Continue: "Keep Going",
   s23Points: [
     "Encrypted database on this device",
-    "Optional backup to your own iCloud or Google Drive",
+    "Optional backup, encrypted with a passphrase only you know",
     "No account, no email, no habit data on our servers",
   ],
   s24Pledge: (formattedAnnualBurn: string, annualHours: number | null): string =>

@@ -1,7 +1,6 @@
 export type SelectedPlan = "annual" | "monthly" | "lifetime";
 
 export const PaywallCopy = {
-  step1Headline: "We want you to reclaim your first week for free.",
   step1TrustPill: "No Payment Due Now",
   step1Cta: "Try for $0.00",
 

@@ -70,6 +70,7 @@ re-checks at +100, +250 and +500 ms, then stops.
   `getStatus()` again when the app resumes; `setOverlayContext()` with the ShieldCopy text.
 - Google Cloud: an Android OAuth client for the final package name and signing SHA-1,
   the Drive API enabled, and a consent screen with the single scope `drive.appdata`.
+  Then build with `EXPO_PUBLIC_TATTVA_DRIVE_BACKUP=1`; without it the app does not offer Drive backup.
 - Play Console: the AccessibilityService declaration (with the disclosure video) and the
   `specialUse` foreground-service declaration.
 

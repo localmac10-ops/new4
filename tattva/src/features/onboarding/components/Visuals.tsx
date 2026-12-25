@@ -114,7 +114,7 @@ export function SignaturePad({ onInkChange }: { readonly onInkChange: (hasInk: b
   );
 }
 
-/** S20: how the Lock Screen widget will look with the user's own first habit. */
+/** S20: how the widget will look with the user's own first habit. */
 export function WidgetPreview({ savedLabel, buttonLabel }: { readonly savedLabel: string; readonly buttonLabel: string }) {
   return (
     <View style={styles.widget}>

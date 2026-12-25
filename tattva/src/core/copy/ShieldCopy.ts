@@ -3,7 +3,7 @@ export type AndroidOemVendor = "xiaomi" | "samsung" | "oppo" | "vivo" | "oneplus
 export const ShieldCopy = {
   iosShieldOverlayTitle: "Taत्त्व Shield Active",
   iosShieldOverlayBody: (formattedAnnualBurn: string): string =>
-    `You're reclaiming ${formattedAnnualBurn}/yr. Tap to swap this urge for a good habit.`,
+    `You were burning ${formattedAnnualBurn}/yr. Tap to swap this urge for a good habit.`,
 
   /** Standalone Google Play Prominent Disclosure (Oct 29, 2026 compliant) */
   androidProminentDisclosureTitle: "Accessibility Service Disclosure",

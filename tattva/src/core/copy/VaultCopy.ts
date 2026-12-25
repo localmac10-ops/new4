@@ -11,7 +11,7 @@ export const VaultCopy = {
   importFileCta: "Import Encrypted File",
   cloudBackupCta: (provider: string): string => `Back Up to ${provider}`,
   cloudRestoreCta: (provider: string): string => `Restore from ${provider}`,
-  cloudUnavailable: (provider: string): string => `${provider} backup is not available on this device.`,
+  cloudUnavailable: (provider: string): string => `${provider} backup is not available right now. Use an encrypted file instead.`,
   lastCloudBackup: (formattedDate: string): string => `Last cloud backup: ${formattedDate}`,
   backupDone: "Backup saved.",
   restoreDone: "Backup restored.",
