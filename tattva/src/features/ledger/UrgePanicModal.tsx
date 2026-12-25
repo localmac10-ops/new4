@@ -32,7 +32,11 @@ export function UrgePanicModal({ visible, onComplete, onCancel }: UrgePanicModal
     const interval = setInterval(() => {
       setElapsed(Math.min(PAUSE_SECONDS, Math.floor((Date.now() - startedAt) / 1000)));
     }, 250);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      // Left at 60, the next opening would count as finished before it began.
+      setElapsed(0);
+    };
   }, [visible, quitlinesOpen]);
 
   const inhaling = Math.floor(elapsed / BREATH_SECONDS) % 2 === 0;
