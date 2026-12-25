@@ -38,12 +38,18 @@ To achieve maximum reach across both iOS and budget-to-flagship Androids with 60
 ## 3. Core Signature Mechanic: Burned Cash vs. Reclaimed Ledger
 
 Every completed replacement good habit or resisted urge credits real calculated savings **directly against the user's prior burned cash and time**:
-- **Annual Cash Burn:** `annualCashBurn = ((vapesPerWeek * costPerVape) + (pouchCansPerWeek * costPerCan) + weeklyImpulseSpend) * 52` (for `reels_only` users with `$0` vice spend, computes **Annual Focus Value Burned** = `dailyScrollHours * 365 * hourlyRate`).
+- **Annual Cash Burn:** `annualCashBurn = weeklySpend * 52` (for `reels_only` users with `$0` vice spend, computes **Annual Focus Value Burned** = `dailyScrollHours * 365 * hourlyRate`).
 - **Lifetime Years Lost:** `lifetimeYearsLost = (dailyScrollHours * 365 * max(10, 80 - userAge)) / 8760.0`.
-- **Per-Swap Reclaim Formula:** `cashUnit = clamp((annualCashBurn / 365.0) / max(1, baselineDailyTriggers), 0.50, 25.00)`, with a daily credit cap of `1.25 * (annualCashBurn / 365.0)` to prevent ledger spam.
+- **Per-Swap Reclaim Formula:** one swap is worth one use, `(annualCashBurn / 365.0) / usualUsesPerDay`. For `reels_only` users it is `(minutes / 60) * hourlyRate`. A day never saves more than `annualCashBurn / 365.0`.
+- **Savings follow logged use (nicotine users):** `unspent(used) = (annualCashBurn / 365.0) * (1 - used / usualUsesPerDay)`.
+  - A full past day with logged use saves `unspent(used)`. It is negative once use passes the usual amount, and then it lowers the total. The total never goes below zero.
+  - Today, the part-day of onboarding, and days nobody answered for count only their swaps, and never more than `unspent(used)`.
+  - A day without a log is asked about on the Ledger. It is never counted as zero use.
+- **One figure everywhere:** Ledger, Taper tab, widget and share receipt read the same summary.
 - **Mandatory Receipt Copy Format (Hardcoded in `core/copy/LedgerCopy.ts`):**
-  - Hero Delta: **`+$8.50 SAVED`** · **`+30 MIN RECLAIMED`**
+  - Hero Delta: **`+$0.55 SAVED`** · **`+30 MIN RECLAIMED`**
   - Direct Contrast Line: **`Saved against the $2,410/yr you were burning on vaping`**
+- **Craving help is free:** the 60-second breathing help is the first button on the Ledger, works after a plan lapses, and is linked from S25 to S28. It logs an `urge_beat` like any other.
 - **Nicotine Taper Schedule:** Weekly step-down ceiling `weekAllowance(w) = max(0, round(baselineDailyUnits * (1 - w / targetQuitWeeks)))` across 4, 8, or 12 weeks.
 
 ## 4. "All Hardcoded & Well-Distinguished" Modular Architecture
@@ -101,32 +107,32 @@ All 28 screens are compile-time typed components under `src/features/onboarding/
 
 | ID | Stage | Exact Verbatim Core Copy & Mechanics | Platform / Branching |
 | :--- | :--- | :--- | :--- |
-| **S01** | Hero Hook | **"Stop burning your money & focus."** Animated `Taत्त्व` card flipping `-$2,410/yr` → `+$8.50 SAVED`. CTA: `Start Reset` | Both OS |
+| **S01** | Hero Hook | **"Stop burning your money & focus."** Animated `Taत्त्व` card flipping `-$2,410/yr` → `+$6.60 every day you stay free`. CTA: `Start Reset` | Both OS |
 | **S02** | Endowment Artifact | **"Meet your Taत्त्व Ledger."** Holographic/vector card stamped `Day 0 · $0.00 Reclaimed · Today`. Reappears on Paywall. | Both OS |
-| **S03** | Core Fork | **"What's draining you most right now?"** (`Reels & Shorts`, `Vaping / Nicotine Pouches`, `Both — Full Dopamine Reset`) | Sets `forkType` |
+| **S03** | Core Fork | **"What's draining you most right now?"** (`Reels & Shorts`, `Smoking, Vaping or Pouches`, `Both — Full Dopamine Reset`). Nicotine users then pick `Cigarettes`, `Vapes` or `Nicotine Pouches` on the same screen | Sets `forkType` and `nicotineProduct` (the product never goes to analytics) |
 | **S04** | Attribution | **"Where did you hear about Taत्त्व?"** (`TikTok` #1, `Instagram`, `YouTube`, `Friend`, `Reddit`, `Store Search`) | Both OS |
 | **S05** | Scroll Input | **"How many hours a day do you lose to Reels, Shorts, or feeds?"** Tactile slider (`0.5h`–`10h+`) | `reels` & `both` |
-| **S06** | Vice Spend | **"How much do you spend each week on vapes, pouches, or impulse habits?"** Locale-formatted currency stepper | `nicotine` & `both` |
-| **S07** | Trigger Windows | **"When do cravings or doomscrolling hit hardest?"** (`Waking up`, `Work breaks`, `Stress`, `Before bed`, `With coffee`) | Seeds Shield schedule |
+| **S06** | Vice Spend | **"How much do you use, and what does it cost you?"** Uses-a-day stepper in the product's own words + locale-formatted weekly spend stepper | `nicotine` & `both` |
+| **S07** | Trigger Windows | **"When do cravings or doomscrolling hit hardest?"** (`Waking up`, `Work breaks`, `Stress`, `Before bed`, `With coffee`) | Times the reminders. Does not switch the Shield on |
 | **S08** | Objection Kill | **"Have you tried cutting back with willpower alone?"** → Contrast chart: `Taत्त्व System` (emerald) vs. `Willpower Alone` (red) | Both OS |
 | **S09** | Demographics | **"How old are you?"** + optional first name (binds to Ledger & Pledge; never leaves device) | Computes `lifetimeYearsLost` |
-| **S10** | Symptom Mirror | **"Which of these feel familiar?"** (`Brain fog`, `Short focus`, `Wasted cash guilt`, `Poor sleep`, `Phone/vape anxiety`) | Intent lock |
+| **S10** | Symptom Mirror | **"Which of these feel familiar?"** (`Brain fog`, `Short focus`, `Wasted cash guilt`, `Poor sleep`, `Anxious without it`) | Intent lock |
 | **S11** | Feed-Only Edge | **"You don't need to delete Instagram—just kill the infinite feed."** Visual: Reels blocked, DMs open | `reels` & `both` |
 | **S12** | Loader | **"Calculating your annual burn rate…"** (2.5s GPU-smooth progress bar) | Both OS |
 | **S13** | Burn Reveal | **"You're on track to burn `$2,410` and `18.2 years` of your life."** Remaining-life dot grid + non-medical footnote | Dynamic math |
-| **S14** | Swap Equation | **"Every good habit now pays back your burned debt."** Visual: `1 Habit Swap → +$8.50 Saved Against Burned Cash` | Both OS |
+| **S14** | Swap Equation | **"Every good habit now pays back your burned debt."** Visual: `1 Cigarette Skipped → +$0.55 Saved Against Burned Cash` | Both OS |
 | **S15** | Pick 3 Habits | **"Choose 3 replacement habits to earn back your cash & time."** (`2-Min Breathing`, `15-Min Walk`, `25-Min Deep Work`, `20 Pushups`, `Cold Water`, `Read 5 Pages`) | Saves `HabitReplacement` |
 | **S16** | Reset Date | **"Your Taत्त्व Reset Date: `[Computed Date]`"** + projected Day 30 & Year 1 savings | Both OS |
 | **S17** | Shield Permission Prime | **iOS:** Literal Screen Time `Continue` mockup. **Android:** Mandatory standalone **Prominent Disclosure dialog** explaining exact on-device `AccessibilityService` usage with affirmative `Agree` + non-trapping `Skip for now` option. | Platform-specific compliance |
 | **S18** | App / Feed Lock | **iOS:** Native `FamilyActivityPicker` (3–5 trigger apps + Safari short-form web rules). **Android:** Toggle `Instagram Reels`, `YouTube Shorts`, `TikTok` + optional **Friend-Sent Reel Grace (1-swipe rule)** + OEM AutoStart quick-check. | Platform-specific |
 | **S19** | Notification Prime | **"Get alerted before cravings—and before any trial ends."** Pointing-hand iOS/Android dialog mockup → real system prompt | Both OS |
-| **S20** | Widget Preview | **"Log a habit swap in 1 tap from your Lock Screen."** Live preview of `Taत्त्व` widget | Both OS |
+| **S20** | Widget Preview | **"Log a habit swap in 1 tap from your Lock Screen."** On Android: **"…from your Home Screen."** (Android has a Home Screen widget only). Live preview of `Taत्त्व` widget | Both OS |
 | **S21** | Honest Proof | Verified user review cards (dynamically synced to real store ratings; zero fabricated user counts) | Both OS |
-| **S22** | Real "Aha" Preview | **"Try your first Habit Swap right now."** 10-second breathing ring → fires real haptic receipt: **`+$6.50 SAVED against the $2,410/yr you were burning`** | Proves value pre-paywall |
-| **S23** | Zero-PII Trust | **"Your habits never touch our servers."** 100% On-Device Encrypted SQLite + Private iCloud / Google Drive AppData | Exploits QUITTR/Reframe fear |
+| **S22** | Real "Aha" Preview | **"Try your first Habit Swap right now."** 10-second breathing ring → fires real haptic receipt: **`+$0.55 SAVED against the $2,410/yr you were burning`** | Proves value pre-paywall |
+| **S23** | Zero-PII Trust | **"Your habits never touch our servers."** On-device encrypted SQLite. Backups are optional and encrypted with the user's passphrase | Exploits QUITTR/Reframe fear |
 | **S24** | Physical Pledge | Receipt contract: **`I PLEDGE TO RECLAIM $2,410 & 730 HOURS THIS YEAR.`** Draw signature + 1.8s haptic ramp → **`COMMITTED`** stamp | Zero account creation |
-| **S25** | Paywall Step 1 | **"We want you to reclaim your first week for free."** Shows user's Ledger Card + `✓ No Payment Due Now` + **`Try for $0.00`** | Superwall `onboarding_complete` |
-| **S26** | Paywall Step 2 | **"We'll send a reminder before your trial ends."** Bell graphic tied to S19 notifications. CTA: **`Continue for $0.00`** | Both OS |
+| **S25** | Paywall Step 1 | **"Start your reset free for 3 days."** (must match the store trial length; a test checks it) Shows user's Ledger Card + `✓ No Payment Due Now` + **`Try for $0.00`** | Superwall `onboarding_complete` |
+| **S26** | Paywall Step 2 | **"We'll send a reminder before your trial ends."** Subhead says to cancel in the store's subscription settings, not "in one tap". Bell graphic tied to S19 notifications. CTA: **`Continue for $0.00`** | Both OS |
 | **S27** | Paywall Step 3 | **Annual (`$29.99/yr`, 3-day trial, pre-selected)** vs. **Monthly (`$9.99/mo`, no trial — tapping mutates headline to `"Unlock Taत्त्व to reclaim faster"`)** + **Lifetime (`$59.99`)**. Clear auto-renewal terms, `Restore`, `Privacy`, `Terms`. *(Android Play compliance: display full `$29.99/year` prominently, not divided monthly cost as primary price.)* | Isolated in `services/commerce` |
 | **S28** | Exit Recovery | Triggered on S27 close/cancel: **"Don't go back to burning `$200/month`."** One-time **50% OFF First Year (`$14.99/yr`)** + Lifetime | Superwall `paywall_abandon` |
 

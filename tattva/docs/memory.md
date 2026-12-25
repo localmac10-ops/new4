@@ -54,7 +54,7 @@ tattva/
 ## 3. Hardcoded Contracts & SKUs
 
 - **Motion Constants:** `tattvaSnappy` (`dampingRatio: 1.0, stiffness: 1500`), `tattvaGentle` (`0.85, 300`), `tattvaCelebration` (`0.60, 300` — Tier 1/2 only), `tattvaReduced` (`150ms` opacity crossfade).
-- **Ledger Formula Contract:** `annualCashBurn = weeklySpend * 52` (or `dailyScrollHours * 365 * hourlyRate` for `$0`-spend `reels_only`); `lifetimeYearsLost = (dailyScrollHours * 365 * max(10, 80 - age)) / 8760`; `cashUnit = clamp((annualCashBurn / 365) / max(1, dailyTriggers), 0.50, 25.00)`; daily cap `1.25 * (annualCashBurn / 365)`.
+- **Ledger Formula Contract:** `annualCashBurn = weeklySpend * 52` (or `dailyScrollHours * 365 * hourlyRate` for `$0`-spend `reels_only`); `lifetimeYearsLost = (dailyScrollHours * 365 * max(10, 80 - age)) / 8760`; one swap `= (annualCashBurn / 365) / usualUsesPerDay` (`reels_only`: `minutes / 60 * hourlyRate`); a day saves at most `annualCashBurn / 365`; a full past day with logged use saves `(annualCashBurn / 365) * (1 - used / usualUsesPerDay)`, which can be negative; days without an answer count swaps only. Full rules: PDR §3.
 - **Superwall Placements:** `onboarding_complete`, `paywall_abandon`, `strict_mode_gate`, `widget_pro_tap`, `taper_plan_unlock`, `extra_habit_gate`, `streak_restore_099`, `lapsed_winback`.
 - **Store SKUs (iOS StoreKit 2 & Android Play Billing v9):** `tattva_annual_2999_t3d`, `tattva_annual_1499_exit50`, `tattva_monthly_999`, `tattva_lifetime_5999`, `tattva_restore_099`.
 
@@ -131,3 +131,12 @@ tattva/
 - **Test build limits:** Built with `EXPO_PUBLIC_TATTVA_PREVIEW_COMMERCE=1` (simulated purchases) and the template debug key. Never upload it to a store. A store build with another key needs an uninstall first.
 - **Before a store build:** Drop the unused `SYSTEM_ALERT_WINDOW` and storage permissions that come from the Expo template.
 - **Next Exact Task:** Owner installs the APK and reports whether Reels, Shorts and TikTok are blocked and DMs stay open; then correct `engine/SelectorTable.kt` from real layout dumps.
+
+### 2026-12-25 — Session 4 (Honest Claims, Honest Savings, Free Craving Help, Cigarettes)
+- **Why:** The owner asked for a harsh review as a smoker and approved four fixes from it, two of which change the PDR.
+- **Completed:** (1) Copy that promised what the app does not do is corrected; `tests/CopyClaims.test.ts` ties the trial length to the store catalog. (2) Savings follow logged use: a uses-a-day question on S06, an "I used one" button on the Ledger and Taper tab, a check-in for unanswered days, one summary for every surface. (3) Craving help is first on the Ledger, free after a plan lapses, and linked from the paywall. (4) S03 asks for cigarettes, vapes or pouches, and the app uses those words.
+- **Decisions:** Google Drive backup is hidden unless the build sets `EXPO_PUBLIC_TATTVA_DRIVE_BACKUP=1`, because every call fails without a Google OAuth client. A new day starts at local midnight even if the app stays open. Profiles and backups from the Session 3 APK still load; they are read as vapes at 10 uses a day.
+- **Reviewed but not changed (owner has not decided):** swaps can be repeated without doing them; no nicotine-free counter; no way to edit the profile or restart a taper; no quitline or treatment information; the analytics text does not mention that the S03 fork choice is sent.
+- **Verified:** `tsc` clean; 56 Node tests pass; 100% coverage of `core/math`. Browser walkthroughs with no console errors: a smoker through S01 to S28, five days of logged use with every figure checked by hand, a lapsed plan, Erase All Data, and the pouches-only and reels-only paths. The new ARM APK builds with the same test key as the first, so it installs over it. No native code changed.
+- **Not verified:** same list as Session 3: real phones, real Instagram, YouTube and TikTok, Android 12 and later, real purchases, cloud backup, any Swift compile.
+- **Next Exact Task:** Owner tests the new APK on a phone and approves the English copy; then translate it.
