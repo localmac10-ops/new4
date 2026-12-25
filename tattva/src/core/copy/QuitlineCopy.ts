@@ -21,7 +21,7 @@ export const Quitlines: readonly Quitline[] = [
 export const QuitlineCopy = {
   linkCta: "Talk to a quitline",
   title: "Quitlines",
-  intro: "Advice on quitting from public health services. Tap a number to open your dialer, or dial it by hand.",
+  intro: "Advice on quitting from public health services. Opening hours differ by country. Tap a number to open your dialer, or dial it by hand.",
   close: "Close",
 } as const;
 
