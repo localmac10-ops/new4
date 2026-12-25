@@ -8,6 +8,7 @@ import { BreathingRing } from "../../core/ui/BreathingRing.tsx";
 import { LinkButton } from "../../core/ui/Buttons.tsx";
 import { haptic } from "../../core/ui/haptics.ts";
 import { Txt } from "../../core/ui/Txt.tsx";
+import { QuitlineLink } from "./QuitlineLink.tsx";
 
 const PAUSE_SECONDS = 60;
 const BREATH_SECONDS = 5;
@@ -21,16 +22,18 @@ interface UrgePanicModalProps {
 /** 60-second breathing pacer. Finishing it is what earns the reclaim; cancelling earns nothing. */
 export function UrgePanicModal({ visible, onComplete, onCancel }: UrgePanicModalProps) {
   const [elapsed, setElapsed] = useState(0);
+  const [quitlinesOpen, setQuitlinesOpen] = useState(false);
 
+  // The pacer stops while the quitline list is open and starts over when it closes.
   useEffect(() => {
-    if (!visible) return undefined;
+    if (!visible || quitlinesOpen) return undefined;
     setElapsed(0);
     const startedAt = Date.now();
     const interval = setInterval(() => {
       setElapsed(Math.min(PAUSE_SECONDS, Math.floor((Date.now() - startedAt) / 1000)));
     }, 250);
     return () => clearInterval(interval);
-  }, [visible]);
+  }, [visible, quitlinesOpen]);
 
   const inhaling = Math.floor(elapsed / BREATH_SECONDS) % 2 === 0;
 
@@ -55,6 +58,7 @@ export function UrgePanicModal({ visible, onComplete, onCancel }: UrgePanicModal
             {LedgerHomeCopy.urgeSecondsLeft(PAUSE_SECONDS - elapsed)}
           </Txt>
         </BreathingRing>
+        <QuitlineLink onOpenChange={setQuitlinesOpen} />
         <LinkButton testID="urge-cancel" label={LedgerHomeCopy.urgeCancel} onPress={onCancel} />
       </View>
     </Modal>

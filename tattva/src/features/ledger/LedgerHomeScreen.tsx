@@ -15,6 +15,7 @@ import { Txt } from "../../core/ui/Txt.tsx";
 import { useGate } from "../paywall/PaywallGate.tsx";
 import { useShareReceipt } from "../vault/ShareReceiptExporter.tsx";
 import { BurnedVsSavedCard } from "./BurnedVsSavedCard.tsx";
+import { QuitlineLink } from "./QuitlineLink.tsx";
 import { ReclaimReceiptModal } from "./ReclaimReceiptModal.tsx";
 import { StreakRestoreCard } from "./StreakRestoreCard.tsx";
 import { UrgePanicModal } from "./UrgePanicModal.tsx";
@@ -80,6 +81,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
 
         {/* First on the screen and never behind the paywall: a craving does not wait. */}
         <PrimaryButton testID="urge-open" label={LedgerHomeCopy.urgeCta} tone="accentReclaimed" onPress={() => setUrgeOpen(true)} />
+        <QuitlineLink />
 
         {app.mode === "lapsed" ? (
           <Card style={styles.lapsed}>
