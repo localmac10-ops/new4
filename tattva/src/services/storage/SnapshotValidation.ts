@@ -5,6 +5,7 @@ import {
   type AppSnapshot,
   type FeedRules,
   type HabitReplacement,
+  type RunningSwap,
   type TaperLogEntry,
   type TaperSettings,
 } from "./StoreTypes.ts";
@@ -120,6 +121,16 @@ function parseTaper(v: unknown, path: string): TaperSettings {
   };
 }
 
+function parseRunningSwap(v: unknown, path: string): RunningSwap {
+  const o = obj(v, path);
+  return {
+    habitTitle: str(o.habitTitle, `${path}.habitTitle`),
+    minutes: num(o.minutes, `${path}.minutes`),
+    startedAtMs: num(o.startedAtMs, `${path}.startedAtMs`),
+    eventType: oneOf(o.eventType, ["habit_swap", "shield_completed"] as const, `${path}.eventType`),
+  };
+}
+
 /** Settings written by an older build may lack newer keys; those fall back to defaults. */
 export function parseSettings(v: unknown, path = "settings"): AppSettings {
   const o = obj(v, path);
@@ -143,6 +154,7 @@ export function parseSettings(v: unknown, path = "settings"): AppSettings {
       o.restoredDays === undefined
         ? d.restoredDays
         : arr(o.restoredDays, `${path}.restoredDays`).map((day, i) => str(day, `${path}.restoredDays[${i}]`)),
+    runningSwap: nullable(o.runningSwap, parseRunningSwap, `${path}.runningSwap`),
   };
 }
 

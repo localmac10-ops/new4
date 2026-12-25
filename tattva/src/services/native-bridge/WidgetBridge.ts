@@ -8,7 +8,7 @@ export interface WidgetState {
   readonly wordmark: string;
   readonly totalSavedLabel: string;
   readonly todaySavedLabel: string;
-  /** The habit the 1-tap button logs. Null hides the button. */
+  /** The habit the 1-tap button starts a swap of. Null hides the button. */
   readonly quickLogHabitId: string | null;
   readonly quickLogHabitTitle: string | null;
   readonly quickLogButtonLabel: string;

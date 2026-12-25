@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { LedgerHomeCopy } from "../src/core/copy/LedgerCopy.ts";
 import { localDayKey } from "../src/core/math/LedgerCalculator.ts";
 import type { ShieldStatus } from "../src/services/native-bridge/ShieldBridge.ts";
 import {
@@ -19,6 +20,8 @@ import {
   shouldPromptRating,
   streakDays,
   streakRestoreOffer,
+  swapFromWidgetTaps,
+  swapMsLeft,
   unloggedDays,
 } from "../src/shell/AppLogic.ts";
 import { deepLinkTarget } from "../src/shell/DeepLinks.ts";
@@ -116,6 +119,38 @@ test("isShieldDegraded", () => {
   assert.equal(isShieldDegraded(true, { ...healthy, lastHeartbeatMs: null }, NOW, "android"), true);
   // The iOS monitor extension legitimately beats hours apart.
   assert.equal(isShieldDegraded(true, stale, NOW, "ios"), false);
+});
+
+test("a swap can be confirmed only once the habit's full minutes have passed", () => {
+  const walk = { habitTitle: "15-Min Walk", minutes: 15, startedAtMs: NOW, eventType: "habit_swap" } as const;
+  assert.equal(swapMsLeft(walk, NOW), 15 * 60_000);
+  assert.equal(swapMsLeft(walk, NOW + 15 * 60_000 - 1), 1);
+  assert.equal(swapMsLeft(walk, NOW + 15 * 60_000), 0);
+  // The clock runs from the stored start, however long the app was closed.
+  assert.equal(swapMsLeft(walk, NOW + DAY), 0);
+  assert.equal(swapMsLeft(walk, NOW - DAY), 15 * 60_000);
+  assert.equal(LedgerHomeCopy.swapTimeLeft(900), "15:00 left");
+  assert.equal(LedgerHomeCopy.swapTimeLeft(9), "0:09 left");
+});
+
+test("widget taps start one swap, timed from the oldest tap on a habit that still exists", () => {
+  const habits = [
+    { id: "walk_15", title: "15-Min Walk", minutes: 15 },
+    { id: "breathing_2", title: "2-Min Breathing", minutes: 2 },
+  ];
+  const taps = [
+    { habitId: "removed", timestampMs: NOW - 3000 },
+    { habitId: "walk_15", timestampMs: NOW - 2000 },
+    { habitId: "breathing_2", timestampMs: NOW - 1000 },
+  ];
+  assert.deepEqual(swapFromWidgetTaps(taps, habits), {
+    habitTitle: "15-Min Walk",
+    minutes: 15,
+    startedAtMs: NOW - 2000,
+    eventType: "habit_swap",
+  });
+  assert.equal(swapFromWidgetTaps([], habits), null);
+  assert.equal(swapFromWidgetTaps(taps.slice(0, 1), habits), null);
 });
 
 test("trial reminder fires 24 hours before the trial ends", () => {

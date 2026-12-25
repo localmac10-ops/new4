@@ -45,6 +45,7 @@ Every completed replacement good habit or resisted urge credits real calculated 
   - A full past day with logged use saves `unspent(used)`. It is negative once use passes the usual amount, and then it lowers the total. The total never goes below zero.
   - Today, the part-day of onboarding, and days nobody answered for count only their swaps, and never more than `unspent(used)`.
   - A day without a log is asked about on the Ledger. It is never counted as zero use.
+- **A swap has to be done:** tapping Swap (Ledger, Taper tab or widget) starts the habit and logs nothing. One runs at a time, timed from a stored start. After the habit's full minutes the user confirms it, and it is logged at that moment; Cancel logs nothing. The 60-second urge help and the S22 guided swap work as before.
 - **One figure everywhere:** Ledger, Taper tab, widget and share receipt read the same summary.
 - **Mandatory Receipt Copy Format (Hardcoded in `core/copy/LedgerCopy.ts`):**
   - Hero Delta: **`+$0.55 SAVED`** · **`+30 MIN RECLAIMED`**
@@ -126,7 +127,7 @@ All 28 screens are compile-time typed components under `src/features/onboarding/
 | **S17** | Shield Permission Prime | **iOS:** Literal Screen Time `Continue` mockup. **Android:** Mandatory standalone **Prominent Disclosure dialog** explaining exact on-device `AccessibilityService` usage with affirmative `Agree` + non-trapping `Skip for now` option. | Platform-specific compliance |
 | **S18** | App / Feed Lock | **iOS:** Native `FamilyActivityPicker` (3–5 trigger apps + Safari short-form web rules). **Android:** Toggle `Instagram Reels`, `YouTube Shorts`, `TikTok` + optional **Friend-Sent Reel Grace (1-swipe rule)** + OEM AutoStart quick-check. | Platform-specific |
 | **S19** | Notification Prime | **"Get alerted before cravings—and before any trial ends."** Pointing-hand iOS/Android dialog mockup → real system prompt | Both OS |
-| **S20** | Widget Preview | **"Log a habit swap in 1 tap from your Lock Screen."** On Android: **"…from your Home Screen."** (Android has a Home Screen widget only). Live preview of `Taत्त्व` widget | Both OS |
+| **S20** | Widget Preview | **"Start a habit swap in 1 tap from your Lock Screen."** On Android: **"…from your Home Screen."** (Android has a Home Screen widget only). Live preview of `Taत्त्व` widget | Both OS |
 | **S21** | Honest Proof | Verified user review cards (dynamically synced to real store ratings; zero fabricated user counts) | Both OS |
 | **S22** | Real "Aha" Preview | **"Try your first Habit Swap right now."** 10-second breathing ring → fires real haptic receipt: **`+$0.55 SAVED against the $2,410/yr you were burning`** | Proves value pre-paywall |
 | **S23** | Zero-PII Trust | **"Your habits never touch our servers."** On-device encrypted SQLite. Backups are optional and encrypted with the user's passphrase | Exploits QUITTR/Reframe fear |

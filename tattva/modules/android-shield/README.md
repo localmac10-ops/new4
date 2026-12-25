@@ -23,7 +23,7 @@ real phone or against the real Instagram, YouTube or TikTok apps.** The list und
 | `ShieldForegroundService` | `.../shield/service/` | `specialUse` foreground service that keeps `:shield` in the foreground state while blocking is on. Does no work. |
 | Heartbeat | `ShieldHeartbeatWorker.kt`, `ShieldBootReceiver.kt`, `ShieldNotifications.kt` | 30-minute WorkManager check in the main process: service still enabled, service answers a ping, heartbeat fresh. Otherwise posts "Repair Shield". |
 | OEM Fix Wizard | `engine/OemSettingsCatalog.kt`, `service/OemSettingsLauncher.kt` | Maps `Build.MANUFACTURER` to a vendor and opens that vendor's settings screen for a wizard step, falling back to stock screens. |
-| Widget | `.../shield/widget/`, `res/layout/tattva_widget.xml` | Wordmark, total saved, today saved, one-tap quick log. The tap is recorded natively in `:widget`; the app drains it on next launch. |
+| Widget | `.../shield/widget/`, `res/layout/tattva_widget.xml` | Wordmark, total saved, today saved, one tap to start a habit swap. The tap is recorded natively in `:widget`; on next launch the app starts the swap from the time of the tap. |
 | Cloud backup | `.../shield/cloud/DriveAppDataClient.kt`, `TattvaCloudBackupModule.kt` | One opaque blob in Drive `appDataFolder` over REST, scope `drive.appdata` only, token from Google Identity Services. |
 | Expo modules | `Tattva*Module.kt` | The JS-facing API. iOS-only functions reject with `E_UNSUPPORTED`; `requestAuthorization` rejects with `E_DISCLOSURE_REQUIRED` until consent is recorded. |
 | Config plugin | `app.plugin.js` | Makes `MainApplication.onCreate()` return early in `:shield` and `:widget`, so React Native and Hermes are never loaded there. |

@@ -1,7 +1,8 @@
 import { localDayKey } from "../core/math/LedgerCalculator.ts";
 import type { DailyUse } from "../core/math/types.ts";
 import type { ShieldStatus } from "../services/native-bridge/ShieldBridge.ts";
-import type { AppSettings } from "../services/storage/StoreTypes.ts";
+import type { WidgetPendingLog } from "../services/native-bridge/WidgetBridge.ts";
+import type { AppSettings, HabitReplacement, RunningSwap } from "../services/storage/StoreTypes.ts";
 
 const DAY_MS = 86_400_000;
 
@@ -118,4 +119,27 @@ export function isShieldDegraded(
   if (status.authorization !== "approved" || !status.blockingActive) return true;
   if (platform !== "android") return false;
   return status.lastHeartbeatMs === null || nowMs - status.lastHeartbeatMs > HEARTBEAT_STALE_MS;
+}
+
+/** Time still to go on a running swap. A clock set backwards cannot make it longer than the habit. */
+export function swapMsLeft(swap: RunningSwap, nowMs: number): number {
+  const length = swap.minutes * 60_000;
+  return Math.min(length, Math.max(0, swap.startedAtMs + length - nowMs));
+}
+
+/**
+ * The swap that widget taps start, timed from the tap. Taps arrive oldest first
+ * and only one swap runs at a time, so the first tap on a habit that still exists wins.
+ */
+export function swapFromWidgetTaps(
+  taps: readonly WidgetPendingLog[],
+  habits: readonly HabitReplacement[],
+): RunningSwap | null {
+  for (const tap of taps) {
+    const habit = habits.find((h) => h.id === tap.habitId);
+    if (habit !== undefined) {
+      return { habitTitle: habit.title, minutes: habit.minutes, startedAtMs: tap.timestampMs, eventType: "habit_swap" };
+    }
+  }
+  return null;
 }

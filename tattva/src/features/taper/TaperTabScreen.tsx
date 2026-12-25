@@ -15,6 +15,7 @@ import { Stepper } from "../../core/ui/Controls.tsx";
 import { Card, Sheet } from "../../core/ui/Surfaces.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
 import { ReclaimReceiptModal } from "../ledger/ReclaimReceiptModal.tsx";
+import { RunningSwapCard } from "../ledger/RunningSwapCard.tsx";
 import { UseToday } from "../ledger/UseToday.tsx";
 import { useGate } from "../paywall/PaywallGate.tsx";
 import { DailyAllowanceRing } from "./DailyAllowanceRing.tsx";
@@ -107,10 +108,10 @@ export function TaperTabScreen() {
   const allowance = week === "finished" ? 0 : (plan.weeks[week - 1]?.dailyAllowance ?? 0);
   const used = snapshot.taperLogs.find((l) => l.dayKey === app.clock.todayKey)?.unitsUsed ?? 0;
 
-  const swap = async (title: string, minutes: number) => {
+  const { runningSwap } = snapshot.settings;
+  const swap = (title: string, minutes: number) => {
     setCravingOpen(false);
-    const event = await app.logReclaim("habit_swap", title, minutes);
-    if (event !== null) setReceipt(event);
+    void app.startSwap({ habitTitle: title, minutes, eventType: "habit_swap", startedAtMs: Date.now() });
   };
 
   return (
@@ -123,7 +124,11 @@ export function TaperTabScreen() {
         <DailyAllowanceRing used={used} allowance={allowance} />
         {used > allowance ? <Txt color="accentBurned">{TaperCopy.overLine(used - allowance)}</Txt> : null}
         <UseToday />
-        <PrimaryButton testID="taper-craving" label={TaperCopy.cravingCta} tone="accentReclaimed" onPress={() => setCravingOpen(true)} />
+        {runningSwap === null ? (
+          <PrimaryButton testID="taper-craving" label={TaperCopy.cravingCta} tone="accentReclaimed" onPress={() => setCravingOpen(true)} />
+        ) : (
+          <RunningSwapCard swap={runningSwap} onLogged={setReceipt} />
+        )}
 
         <Txt variant="title">{TaperCopy.planHeader}</Txt>
         {plan.weeks.map((w) => (
@@ -145,7 +150,7 @@ export function TaperTabScreen() {
               label={habit.title}
               detail={LedgerHomeCopy.habitMinutes(habit.minutes)}
               selected={false}
-              onPress={() => void swap(habit.title, habit.minutes)}
+              onPress={() => swap(habit.title, habit.minutes)}
             />
           ))}
         </View>

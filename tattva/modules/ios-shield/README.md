@@ -22,7 +22,7 @@ fixes.
 | `TattvaShieldConfig` | `targets/TattvaShieldConfig/` | ShieldConfiguration extension: obsidian block screen with the stored copy. |
 | `TattvaShieldAction` | `targets/TattvaShieldAction/` | ShieldAction extension: posts the "swap" notification, closes the shielded app. |
 | `TattvaActivityMonitor` | `targets/TattvaActivityMonitor/` | DeviceActivityMonitor extension: heartbeat, re-applies shields. |
-| `TattvaWidget` | `targets/TattvaWidget/` | WidgetKit extension: `systemSmall`, `accessoryRectangular`, `accessoryCircular`, 1-tap quick log. |
+| `TattvaWidget` | `targets/TattvaWidget/` | WidgetKit extension: `systemSmall`, `accessoryRectangular`, `accessoryCircular`, one tap to start a habit swap. |
 
 `TattvaShield.podspec` sits at the module root instead of `ios/` because CocoaPods only compiles
 files below the podspec's directory, and the pod must compile the files it shares with the
@@ -88,7 +88,7 @@ the app's plus `.shieldconfig`, `.shieldaction`, `.activitymonitor` and `.widget
 - **Heartbeat is coarse.** The monitor runs when a six-hour window starts or ends while the phone
   is in use, so `lastHeartbeatMs` can be many hours old on a healthy device, and is `null` until
   the first call.
-- **The widget shows what the app last synced.** A quick-log tap is queued, not added to the
-  totals, until the app next runs `drainPendingLogs()` and syncs. The "today" line is hidden after
-  midnight until then.
+- **The widget shows what the app last synced.** A widget tap is queued; the app starts the swap
+  from that time when it next runs `drainPendingLogs()`. Totals change only once the swap is
+  confirmed in the app. The "today" line is hidden after midnight until the next sync.
 - **The picker's title and Cancel/Done buttons are English strings in Swift**, not from `ShieldCopy`.

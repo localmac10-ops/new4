@@ -1,7 +1,7 @@
 const { APP_GROUP_KEY, DEPLOYMENT_TARGET, appGroups } = require("../target-common");
 
 /**
- * WidgetKit extension: Lock Screen + small Home Screen ledger widget with a 1-tap quick log.
+ * WidgetKit extension: Lock Screen + small Home Screen ledger widget whose button starts a habit swap.
  * The folder name is the Xcode target and Swift module name.
  *
  * @type {import('@bacons/apple-targets/app.plugin').ConfigFunction}

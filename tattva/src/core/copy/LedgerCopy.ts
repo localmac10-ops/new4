@@ -47,6 +47,13 @@ export const LedgerHomeCopy = {
   habitsHeader: "Swap an urge for a habit",
   habitSwapCta: "Swap",
   habitMinutes: (minutes: number): string => `${minutes} min`,
+  swapRunningHeader: "Swap in progress",
+  swapTimeLeft: (secondsLeft: number): string =>
+    `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} left`,
+  swapRunningNote: "Nothing is logged until the time is up and you confirm it.",
+  swapTimeUp: "Time is up. Did you do it?",
+  swapConfirmCta: "I Did It",
+  swapCancel: "Cancel",
   urgeCta: "I Feel an Urge",
   urgeFreeCta: "Craving now? 60-second help, free",
   urgeTitle: "Ride it out for 60 seconds",

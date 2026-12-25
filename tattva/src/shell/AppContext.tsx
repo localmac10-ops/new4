@@ -41,10 +41,11 @@ import {
   type AppSettings,
   type AppSnapshot,
   type HabitReplacement,
+  type RunningSwap,
   type TaperLogEntry,
   type TattvaStore,
 } from "../services/storage/StoreTypes.ts";
-import { accessMode, shouldPromptRating, type AccessMode } from "./AppLogic.ts";
+import { accessMode, shouldPromptRating, swapFromWidgetTaps, swapMsLeft, type AccessMode } from "./AppLogic.ts";
 
 export interface AppEnvironment {
   readonly locale: string;
@@ -72,6 +73,12 @@ export interface AppContextValue {
   completeOnboarding(): Promise<void>;
   /** Logs a ReclaimEvent. Resolves null when there is no profile. */
   logReclaim(eventType: ReclaimEventType, habitTitle: string, minutes: number, timestampMs?: number): Promise<ReclaimEvent | null>;
+  /** Starts a swap and logs nothing. Ignored while another one is running. */
+  startSwap(swap: RunningSwap): Promise<void>;
+  /** Logs the running swap, timed now. Resolves null until the habit's full minutes have passed. */
+  confirmSwap(): Promise<ReclaimEvent | null>;
+  /** Drops the running swap without logging it. */
+  cancelSwap(): Promise<void>;
   updateSettings(patch: Partial<AppSettings>): Promise<void>;
   saveProfile(profile: BurnProfile): Promise<void>;
   replaceHabits(habits: readonly HabitReplacement[]): Promise<void>;
@@ -221,6 +228,20 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
     [store, loaded, deviceEnv.utcOffsetMinutes],
   );
 
+  const startSwap = useCallback<AppContextValue["startSwap"]>(
+    async (swap) => {
+      const current = snapshotRef.current;
+      if (store === null || current.profile === null || current.settings.runningSwap !== null) return;
+      const settings = { ...current.settings, runningSwap: swap };
+      await store.saveSettings(settings);
+      snapshotRef.current = { ...current, settings };
+      setSnapshot(snapshotRef.current);
+    },
+    [store],
+  );
+  // Stops a second tap on the confirm button from logging the same swap again.
+  const confirmingSwap = useRef(false);
+
   // Keep the native surfaces (block screen, widget) in step with the Ledger.
   const profile = snapshot.profile;
   const firstHabit = snapshot.habits[0];
@@ -251,6 +272,9 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
   );
   const totalSaved = summary?.totalCashSaved ?? 0;
   const todaySaved = summary?.cashSavedToday ?? 0;
+  const mode = accessMode(entitled, snapshot.settings, snapshot.profile !== null);
+  // The widget offers a start only when one can happen: an active plan and no swap already running.
+  const widgetCanStart = mode === "active" && snapshot.settings.runningSwap === null;
   useEffect(() => {
     if (profile === null) return;
     void ShieldBridge?.setOverlayContext({
@@ -262,23 +286,19 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
       wordmark: "Taत्त्व",
       totalSavedLabel: money(totalSaved),
       todaySavedLabel: money(todaySaved),
-      quickLogHabitId: firstHabit?.id ?? null,
+      quickLogHabitId: widgetCanStart ? (firstHabit?.id ?? null) : null,
       quickLogHabitTitle: firstHabit?.title ?? null,
       quickLogButtonLabel: LedgerHomeCopy.habitSwapCta,
     }).catch(() => undefined);
-  }, [profile, firstHabit?.id, firstHabit?.title, totalSaved, todaySaved, money]);
+  }, [profile, firstHabit?.id, firstHabit?.title, widgetCanStart, totalSaved, todaySaved, money]);
 
-  // Taps on the Lock Screen widget are recorded natively; turn them into ReclaimEvents here.
+  // Taps on the Lock Screen widget are recorded natively; a tap starts the swap, timed from the tap.
   const drainWidgetLogs = useCallback(async () => {
     if (WidgetBridge === null) return;
     const pending = await WidgetBridge.drainPendingLogs();
-    for (const log of pending) {
-      const habit = snapshotRef.current.habits.find((h) => h.id === log.habitId);
-      if (habit !== undefined) await logReclaim("habit_swap", habit.title, habit.minutes, log.timestampMs);
-    }
-  }, [logReclaim]);
-
-  const mode = accessMode(entitled, snapshot.settings, snapshot.profile !== null);
+    const swap = swapFromWidgetTaps(pending, snapshotRef.current.habits);
+    if (swap !== null) await startSwap(swap);
+  }, [startSwap]);
 
   useEffect(() => {
     if (loaded === null) return;
@@ -312,6 +332,13 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
       }
     };
 
+    const updateSettings: AppContextValue["updateSettings"] = async (patch) => {
+      const current = snapshotRef.current;
+      const settings = { ...current.settings, ...patch };
+      await db.saveSettings(settings);
+      commit({ ...current, settings });
+    };
+
     return {
       env,
       snapshot,
@@ -326,7 +353,24 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
       cloud: Platform.OS === "android" ? DriveAppDataSync : CloudKitSync,
       money,
       logReclaim,
+      startSwap,
       refreshShieldStatus,
+
+      async confirmSwap() {
+        const swap = snapshotRef.current.settings.runningSwap;
+        if (swap === null || swapMsLeft(swap, Date.now()) > 0 || confirmingSwap.current) return null;
+        confirmingSwap.current = true;
+        try {
+          // Log before clearing: if the write fails, the swap is still there to confirm.
+          const event = await logReclaim(swap.eventType, swap.habitTitle, swap.minutes);
+          if (event !== null) await updateSettings({ runningSwap: null });
+          return event;
+        } finally {
+          confirmingSwap.current = false;
+        }
+      },
+
+      cancelSwap: () => updateSettings({ runningSwap: null }),
 
       async saveOnboardingDraft(profile, habits, settings, firstEvent) {
         await db.saveProfile(profile);
@@ -354,12 +398,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         analytics.track({ name: "onboarding_completed" });
       },
 
-      async updateSettings(patch) {
-        const current = snapshotRef.current;
-        const settings = { ...current.settings, ...patch };
-        await db.saveSettings(settings);
-        commit({ ...current, settings });
-      },
+      updateSettings,
 
       async saveProfile(profile) {
         await db.saveProfile(profile);
@@ -437,7 +476,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         return active;
       },
     };
-  }, [loaded, env, snapshot, clock, summary, entitled, mode, catalog, shieldStatus, money, logReclaim, refreshShieldStatus]);
+  }, [loaded, env, snapshot, clock, summary, entitled, mode, catalog, shieldStatus, money, logReclaim, startSwap, refreshShieldStatus]);
 
   if (loadFailed) return <>{renderLoadError(() => setAttempt((n) => n + 1))}</>;
   if (value === null) return <>{renderLoading()}</>;

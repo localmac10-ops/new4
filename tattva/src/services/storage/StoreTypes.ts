@@ -1,4 +1,4 @@
-import type { BurnProfile, DailyUse, ReclaimEvent } from "../../core/math/types.ts";
+import type { BurnProfile, DailyUse, ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
 
 export interface HabitReplacement {
   readonly id: string;
@@ -22,6 +22,14 @@ export interface FeedRules {
   readonly friendSentReelGrace: boolean;
 }
 
+/** A swap that has started and is not logged yet. */
+export interface RunningSwap {
+  readonly habitTitle: string;
+  readonly minutes: number;
+  readonly startedAtMs: number;
+  readonly eventType: Exclude<ReclaimEventType, "urge_beat">;
+}
+
 export interface AppSettings {
   readonly onboardingCompletedAtMs: number | null;
   /** True once any purchase or trial was active. Separates lapsed users from never-paid users. */
@@ -35,6 +43,8 @@ export interface AppSettings {
   readonly lastCloudBackupMs: number | null;
   /** Missed local days (YYYY-MM-DD) the user bought back for their streak. */
   readonly restoredDays: readonly string[];
+  /** One at a time. Stored, so closing the app does not reset its clock. */
+  readonly runningSwap: RunningSwap | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,6 +58,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ratingPromptShown: false,
   lastCloudBackupMs: null,
   restoredDays: [],
+  runningSwap: null,
 };
 
 export interface AppSnapshot {

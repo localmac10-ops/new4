@@ -49,7 +49,7 @@ class TattvaWidgetModule : Module() {
     AsyncFunction("drainPendingLogs") {
       val context = context
       val logs = WidgetStore(context).pendingLogs.drain()
-      // The check mark on the button means "waiting for the app": clear it now.
+      // The "Timer started" label means "waiting for the app": clear it now.
       if (logs.isNotEmpty()) TattvaWidgetRenderer.renderAll(context)
       logs.map { mapOf("habitId" to it.habitId, "timestampMs" to it.timestampMs.toDouble()) }
     }

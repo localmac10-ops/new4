@@ -92,6 +92,7 @@ const snapshot: AppSnapshot = {
     shieldEnabled: true,
     triggerWindows: ["waking_up", "before_bed"],
     taper: { baselineDailyUnits: 12, targetQuitWeeks: 8, startedAtMs: 1_700_000_000_000 },
+    runningSwap: { habitTitle: "15-Min Walk", minutes: 15, startedAtMs: 1_700_000_200_000, eventType: "shield_completed" },
   },
 };
 
@@ -183,6 +184,13 @@ test("validation rejects malformed imports and fills defaults for older settings
   assert.throws(() => parseSnapshot({ ...snapshot, profile: { ...snapshot.profile, forkType: "x" } }), SnapshotFormatError);
   assert.throws(() => parseSnapshot("nope"), SnapshotFormatError);
   assert.deepEqual(parseSettings({}), DEFAULT_SETTINGS);
+  // Settings saved before swaps had to be done have no running swap.
+  const { runningSwap: _running, ...beforeSwapTimer } = snapshot.settings;
+  assert.equal(parseSettings(beforeSwapTimer).runningSwap, null);
+  assert.throws(
+    () => parseSettings({ runningSwap: { ...snapshot.settings.runningSwap, eventType: "urge_beat" } }),
+    SnapshotFormatError,
+  );
   // The first test build stored a trigger count and a separate cost per use. Both are ignored now.
   // It knew no products and called all nicotine use vaping.
   const { nicotineProduct: _product, ...withoutProduct } = snapshot.profile ?? assert.fail();

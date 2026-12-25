@@ -14,7 +14,7 @@ import app.tattva.shield.R
 import app.tattva.shield.storage.PendingLog
 
 /**
- * Home-screen widget: wordmark, total saved, today saved, and a 1-tap quick-log button.
+ * Home-screen widget: wordmark, total saved, today saved, and a button that starts a habit swap.
  * Runs in the `:widget` process. It only reads what the app last pushed with
  * `TattvaWidget.syncState`; it never starts React Native.
  */
@@ -36,8 +36,8 @@ class TattvaWidgetProvider : AppWidgetProvider() {
 /**
  * Receives the quick-log tap. Not exported: only the PendingIntent our own widget
  * created can reach it, so another app cannot forge a log.
- * It appends `(habitId, now)` to the pending queue; the app applies it on next
- * launch through `TattvaWidget.drainPendingLogs()`.
+ * It appends `(habitId, now)` to the pending queue. On next launch the app reads it through
+ * `TattvaWidget.drainPendingLogs()` and starts the swap from that time. A tap logs nothing.
  */
 class WidgetQuickLogReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
@@ -94,10 +94,10 @@ object TattvaWidgetRenderer {
       views.setViewVisibility(R.id.tattva_widget_quick_log, View.GONE)
     } else {
       views.setViewVisibility(R.id.tattva_widget_quick_log, View.VISIBLE)
-      // A check mark while taps are waiting for the app to pick them up: the only feedback a widget can give.
+      // Says the tap landed while it waits for the app to pick it up: the only feedback a widget can give.
       val waiting = store.pendingLogs.count() > 0
       val label = if (waiting) {
-        context.getString(R.string.tattva_widget_logged_format, state.quickLogButtonLabel)
+        context.getString(R.string.tattva_widget_started)
       } else {
         state.quickLogButtonLabel
       }

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
 import { dayNumber, streakDays, streakRestoreOffer, unloggedDays } from "../../shell/AppLogic.ts";
@@ -17,6 +17,7 @@ import { useShareReceipt } from "../vault/ShareReceiptExporter.tsx";
 import { BurnedVsSavedCard } from "./BurnedVsSavedCard.tsx";
 import { QuitlineLink } from "./QuitlineLink.tsx";
 import { ReclaimReceiptModal } from "./ReclaimReceiptModal.tsx";
+import { RunningSwapCard } from "./RunningSwapCard.tsx";
 import { StreakRestoreCard } from "./StreakRestoreCard.tsx";
 import { UrgePanicModal } from "./UrgePanicModal.tsx";
 import { UseCheckInCard } from "./UseCheckInCard.tsx";
@@ -37,6 +38,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
   const { snapshot, summary, clock, money, env } = app;
   const [receipt, setReceipt] = useState<ReclaimEvent | null>(null);
   const [urgeOpen, setUrgeOpen] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const profile = snapshot.profile;
   if (profile === null || summary === null) return null;
@@ -49,6 +51,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
   const savableToday = tracksUse(profile) ? calculateUnspentCash(profile, usedToday) : dailyCap;
   const unanswered = logsUse ? unloggedDays(snapshot.taperLogs, clock.startDayKey, clock.todayKey) : [];
   const startedAt = snapshot.settings.onboardingCompletedAtMs ?? now;
+  const { runningSwap } = snapshot.settings;
 
   const log = async (eventType: ReclaimEventType, title: string, minutes: number) => {
     const event = await app.logReclaim(eventType, title, minutes);
@@ -56,11 +59,13 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
   };
 
   const swap = (title: string, minutes: number) => {
-    // A lapsed Ledger stays readable; logging habit swaps needs an active plan.
+    // A lapsed Ledger stays readable; starting habit swaps needs an active plan.
     if (!gate.allow("lapsedWinback")) return;
     const eventType: ReclaimEventType = shieldSwapPending ? "shield_completed" : "habit_swap";
     onShieldSwapHandled();
-    void log(eventType, title, minutes);
+    void app.startSwap({ habitTitle: title, minutes, eventType, startedAtMs: Date.now() });
+    // The running swap shows at the top. No animation: the card arrives mid-scroll and would stop it short.
+    scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
   const loggedAt = snapshot.events.map((e) => e.timestampMs);
@@ -71,7 +76,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
 
   return (
     <View style={styles.root} testID="ledger-home">
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           <Txt variant="headline">{LedgerHomeCopy.greeting(profile.firstName)}</Txt>
           <Txt variant="caption" color="accentTattva">
@@ -82,6 +87,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
         {/* First on the screen and never behind the paywall: a craving does not wait. */}
         <PrimaryButton testID="urge-open" label={LedgerHomeCopy.urgeCta} tone="accentReclaimed" onPress={() => setUrgeOpen(true)} />
         <QuitlineLink />
+        {runningSwap === null ? null : <RunningSwapCard swap={runningSwap} onLogged={setReceipt} />}
 
         {app.mode === "lapsed" ? (
           <Card style={styles.lapsed}>
@@ -131,6 +137,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
                 testID={`swap-${habit.id}`}
                 label={LedgerHomeCopy.habitSwapCta}
                 tone="accentReclaimed"
+                disabled={runningSwap !== null}
                 onPress={() => swap(habit.title, habit.minutes)}
               />
             </View>

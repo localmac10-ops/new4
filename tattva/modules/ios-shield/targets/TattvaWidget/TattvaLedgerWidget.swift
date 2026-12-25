@@ -125,9 +125,9 @@ struct TattvaLedgerWidgetView: View {
     return title.isEmpty ? quickLogLabel : "\(quickLogLabel) \(title)"
   }
 
-  /// A check mark confirms that at least one tap is waiting for the app to credit it.
+  /// A timer shows that a tap is waiting for the app to start its swap. Nothing is logged yet.
   private var quickLogSymbol: String {
-    return entry.pendingLogCount > 0 ? "checkmark.circle.fill" : "plus.circle.fill"
+    return entry.pendingLogCount > 0 ? "timer" : "plus.circle.fill"
   }
 
   // MARK: systemSmall
@@ -266,7 +266,7 @@ struct TattvaLedgerWidget: Widget {
       TattvaLedgerWidgetView(entry: entry)
     }
     .configurationDisplayName(TattvaShared.fallbackWordmark)
-    .description("Total saved, saved today, and a one-tap habit log.")
+    .description("Total saved, saved today, and one tap to start a habit swap.")
     .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular])
   }
 }

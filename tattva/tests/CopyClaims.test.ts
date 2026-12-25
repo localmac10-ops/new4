@@ -32,3 +32,15 @@ test("onboarding promises only what the app does", () => {
 test("the block screen states the past burn, not savings nobody has made yet", () => {
   assert.doesNotMatch(ShieldCopy.iosShieldOverlayBody("$2,080"), /reclaiming/i);
 });
+
+test("a tap is promised to start a swap, never to log one", () => {
+  const lines = [
+    OnboardingCopy.S20.headline,
+    OnboardingCopy.S20.subhead,
+    OnboardingDetailCopy.s20AndroidHeadline,
+    OnboardingDetailCopy.s20WidgetButton("15-Min Walk"),
+  ];
+  for (const line of lines) assert.doesNotMatch(line, /\blog(s|ged)?\b/i, line);
+  assert.match(OnboardingCopy.S20.headline, /^Start a habit swap/);
+  assert.match(OnboardingDetailCopy.s20AndroidHeadline, /^Start a habit swap/);
+});

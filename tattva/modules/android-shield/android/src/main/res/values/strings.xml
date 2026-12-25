@@ -33,9 +33,9 @@
 
   <!-- Widget -->
   <string name="tattva_widget_label">Taत्त्व</string>
-  <string name="tattva_widget_description">Total saved, today saved, and a one-tap habit log.</string>
+  <string name="tattva_widget_description">Total saved, today saved, and one tap to start a habit swap.</string>
   <string name="tattva_widget_placeholder_total">—</string>
   <string name="tattva_widget_placeholder_today">Open Taत्त्व to start</string>
-  <!-- %1$s is the quick-log button label; shown while taps wait for the app to pick them up. -->
-  <string name="tattva_widget_logged_format">%1$s ✓</string>
+  <!-- Replaces the button label while a tap waits for the app to pick it up. Nothing is logged yet. -->
+  <string name="tattva_widget_started">Timer started</string>
 </resources>

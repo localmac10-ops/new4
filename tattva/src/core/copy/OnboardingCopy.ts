@@ -107,8 +107,8 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
     cta: "Enable Reminders",
   },
   S20: {
-    headline: "Log a habit swap in 1 tap from your Lock Screen.",
-    subhead: "Watch your saved cash climb without opening a distracting app.",
+    headline: "Start a habit swap in 1 tap from your Lock Screen.",
+    subhead: "It counts once the habit's full time has passed and you confirm it in Taत्त्व.",
     cta: "Continue",
   },
   S21: {
@@ -253,8 +253,8 @@ export const OnboardingDetailCopy = {
   s19MockDeny: "Don't Allow",
   s19Skip: "Not now",
   /** Android widgets sit on the Home Screen. The registry headline describes the iOS Lock Screen widget. */
-  s20AndroidHeadline: "Log a habit swap in 1 tap from your Home Screen.",
-  s20WidgetButton: (habitTitle: string): string => `Log ${habitTitle}`,
+  s20AndroidHeadline: "Start a habit swap in 1 tap from your Home Screen.",
+  s20WidgetButton: (habitTitle: string): string => `Start ${habitTitle}`,
   s21Proof: [
     "Blocks the Reels and Shorts feed, not the whole app.",
     "Every saved dollar comes from the numbers you entered.",
