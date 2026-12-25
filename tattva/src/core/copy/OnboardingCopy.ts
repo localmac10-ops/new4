@@ -209,6 +209,7 @@ export const OnboardingDetailCopy = {
   s08SystemLabel: "Taत्त्व System",
   s08WillpowerLabel: "Willpower Alone",
   s08ChartNote: "Illustration of the idea, not a measured result.",
+  s09NicotineSubhead: "Stays on this phone. It does not change your savings.",
   s09AgeValue: (age: number): string => `${age}`,
   s09FirstNameLabel: "First name (optional)",
   s09FirstNameNote: "Appears on your Ledger and Pledge. Never leaves this device.",

@@ -10,10 +10,15 @@ import { canContinue, MAX_AGE, MIN_AGE } from "../OnboardingStep.ts";
 import { StepScaffold } from "../components/StepScaffold.tsx";
 import type { StepProps } from "../StepProps.ts";
 
-/** Age (for the remaining-years math) and an optional first name. Both stay on the device. */
+/** Age (for the remaining-years math, which only scrolling hours feed) and an optional first name. Both stay on the device. */
 export function S09({ answers, patch, next }: StepProps) {
   return (
-    <StepScaffold step="S09" continueDisabled={!canContinue("S09", answers)} onContinue={next}>
+    <StepScaffold
+      step="S09"
+      continueDisabled={!canContinue("S09", answers)}
+      onContinue={next}
+      {...(answers.forkType === "nicotine" ? { subhead: OnboardingDetailCopy.s09NicotineSubhead } : {})}
+    >
       <View style={styles.stack}>
         <Stepper
           testID="s09-age"
