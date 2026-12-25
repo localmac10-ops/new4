@@ -1,16 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
-import { dayNumber, streakDays, streakRestoreOffer } from "../../shell/AppLogic.ts";
+import { dayNumber, streakDays, streakRestoreOffer, unloggedDays } from "../../shell/AppLogic.ts";
 import { LedgerCopy, LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
 import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
-import {
-  calculateDailyCashCap,
-  calculateLedgerSummary,
-  startOfLocalDayMs,
-  sumCashSavedBetween,
-} from "../../core/math/LedgerCalculator.ts";
+import { calculateDailyCashCap, calculateUnspentCash, tracksUse } from "../../core/math/LedgerCalculator.ts";
 import type { ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
 import { Colors } from "../../core/tokens/Colors.ts";
 import { Radii, Spacing } from "../../core/tokens/Spacing.ts";
@@ -23,6 +18,8 @@ import { BurnedVsSavedCard } from "./BurnedVsSavedCard.tsx";
 import { ReclaimReceiptModal } from "./ReclaimReceiptModal.tsx";
 import { StreakRestoreCard } from "./StreakRestoreCard.tsx";
 import { UrgePanicModal } from "./UrgePanicModal.tsx";
+import { UseCheckInCard } from "./UseCheckInCard.tsx";
+import { UseToday } from "./UseToday.tsx";
 
 const RECENT_RECEIPTS = 5;
 
@@ -36,21 +33,20 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
   const app = useApp();
   const gate = useGate();
   const shareReceipt = useShareReceipt();
-  const { snapshot, money, env } = app;
+  const { snapshot, summary, clock, money, env } = app;
   const [receipt, setReceipt] = useState<ReclaimEvent | null>(null);
   const [urgeOpen, setUrgeOpen] = useState(false);
 
   const profile = snapshot.profile;
-  const summary = useMemo(
-    () => (profile === null ? null : calculateLedgerSummary(profile, snapshot.events)),
-    [profile, snapshot.events],
-  );
   if (profile === null || summary === null) return null;
 
   const now = Date.now();
-  const dayStart = startOfLocalDayMs(now, env.utcOffsetMinutes);
-  const todaySaved = sumCashSavedBetween(snapshot.events, dayStart, dayStart + 86_400_000);
   const dailyCap = calculateDailyCashCap(profile);
+  // A lapsed Ledger is read-only, so it neither asks about use nor logs it.
+  const logsUse = app.mode === "active" && tracksUse(profile);
+  const usedToday = snapshot.taperLogs.find((l) => l.dayKey === clock.todayKey)?.unitsUsed ?? 0;
+  const savableToday = tracksUse(profile) ? calculateUnspentCash(profile, usedToday) : dailyCap;
+  const unanswered = logsUse ? unloggedDays(snapshot.taperLogs, clock.startDayKey, clock.todayKey) : [];
   const startedAt = snapshot.settings.onboardingCompletedAtMs ?? now;
 
   const log = async (eventType: ReclaimEventType, title: string, minutes: number) => {
@@ -96,17 +92,24 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
           burnedValue={money(summary.annualCashBurn)}
           savedValue={money(summary.totalCashSaved)}
           stamp={LedgerHomeCopy.minutesTotal(summary.totalMinutesReclaimed)}
-          footer={LedgerHomeCopy.todayLine(money(todaySaved), money(dailyCap))}
+          footer={LedgerHomeCopy.todayLine(money(summary.cashSavedToday), money(dailyCap))}
         />
         {summary.lifetimeYearsLost > 0 ? (
           <Txt variant="caption" color="textSecondary">
             {LedgerCopy.burnedDebtSummary(money(summary.annualCashBurn), summary.lifetimeYearsLost)}
           </Txt>
         ) : null}
-        {todaySaved >= dailyCap ? (
+        {savableToday > 0 && summary.cashSavedToday >= savableToday ? (
           <Txt variant="caption" color="textSecondary">
             {LedgerCopy.dailyCapReachedNote}
           </Txt>
+        ) : null}
+
+        {unanswered.length > 0 ? <UseCheckInCard key={unanswered.join()} profile={profile} days={unanswered} /> : null}
+        {logsUse ? (
+          <Card>
+            <UseToday />
+          </Card>
         ) : null}
 
         <Txt variant="title">{LedgerHomeCopy.habitsHeader}</Txt>

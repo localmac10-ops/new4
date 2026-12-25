@@ -2,9 +2,8 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
-import { LedgerCopy } from "../../../core/copy/LedgerCopy.ts";
 import { OnboardingDetailCopy } from "../../../core/copy/OnboardingCopy.ts";
-import { calculateAnnualCashBurn, calculateCashUnit } from "../../../core/math/LedgerCalculator.ts";
+import { calculateAnnualCashBurn, calculateDailyCashCap } from "../../../core/math/LedgerCalculator.ts";
 import { useMotion } from "../../../core/motion/useMotion.ts";
 import { Colors } from "../../../core/tokens/Colors.ts";
 import { Radii, Spacing } from "../../../core/tokens/Spacing.ts";
@@ -15,7 +14,7 @@ import type { StepProps } from "../StepProps.ts";
 
 const FLIP_EVERY_MS = 2400;
 
-/** Hero hook: a card that flips between what is burning and what one swap saves. Figures are the example defaults for the device currency. */
+/** Hero hook: a card that flips between what is burning and what a free day saves. Figures are the example defaults for the device currency. */
 export function S01({ profile, money, next }: StepProps) {
   const motion = useMotion();
   const flip = useSharedValue(0);
@@ -60,8 +59,8 @@ export function S01({ profile, money, next }: StepProps) {
           </Txt>
         </Animated.View>
         <Animated.View style={[styles.face, { backgroundColor: Colors.accentReclaimedMuted, borderColor: Colors.accentReclaimed }, saved]}>
-          <Txt variant="heroMetric" color="accentReclaimed">
-            {LedgerCopy.savedBadge(money(calculateCashUnit(profile)))}
+          <Txt variant="title" color="accentReclaimed" center>
+            {OnboardingDetailCopy.s01SavedFace(money(calculateDailyCashCap(profile)))}
           </Txt>
         </Animated.View>
       </View>

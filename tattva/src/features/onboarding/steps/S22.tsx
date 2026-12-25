@@ -35,6 +35,7 @@ export function S22({ profile, money, firstEvent, setFirstEvent, next }: StepPro
         minutesReclaimed: 1,
         profile,
         cashAlreadyCreditedToday: 0,
+        unitsUsedToday: 0,
       }),
     );
   };

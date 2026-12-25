@@ -1,4 +1,4 @@
-import type { BurnProfile, ReclaimEvent } from "../../core/math/types.ts";
+import type { BurnProfile, DailyUse, ReclaimEvent } from "../../core/math/types.ts";
 
 export interface HabitReplacement {
   readonly id: string;
@@ -9,15 +9,11 @@ export interface HabitReplacement {
 export interface TaperSettings {
   readonly baselineDailyUnits: number;
   readonly targetQuitWeeks: 4 | 8 | 12;
-  readonly costPerUnit: number;
   readonly startedAtMs: number;
 }
 
-export interface TaperLogEntry {
-  /** Local calendar day, YYYY-MM-DD. */
-  readonly dayKey: string;
-  readonly unitsUsed: number;
-}
+/** Daily use, logged from the Ledger or the Taper tab. */
+export type TaperLogEntry = DailyUse;
 
 export interface FeedRules {
   readonly instagramReels: boolean;
@@ -77,6 +73,7 @@ export interface TattvaStore {
   replaceHabits(habits: readonly HabitReplacement[]): Promise<void>;
   appendEvent(event: ReclaimEvent): Promise<void>;
   setTaperLog(entry: TaperLogEntry): Promise<void>;
+  removeTaperLog(dayKey: string): Promise<void>;
   saveSettings(settings: AppSettings): Promise<void>;
   /** Replaces all local data with an imported snapshot. */
   replaceAll(snapshot: AppSnapshot): Promise<void>;

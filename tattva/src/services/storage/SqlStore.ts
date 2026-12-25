@@ -154,6 +154,7 @@ export function createSqlStore(db: SqlDriver): TattvaStore {
     replaceHabits: (habits) => db.transaction(() => writeHabits(habits)),
     appendEvent: (event) => db.run(INSERT_EVENT, eventParams(event)),
     setTaperLog: writeTaperLog,
+    removeTaperLog: (dayKey) => db.run("DELETE FROM taper_logs WHERE day_key = ?", [dayKey]),
     replaceAll: (snapshot) =>
       db.transaction(async () => {
         await deleteEverything();

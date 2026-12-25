@@ -1,17 +1,21 @@
+import { HabitCatalog } from "../../../core/copy/HabitCatalog.ts";
 import { OnboardingDetailCopy } from "../../../core/copy/OnboardingCopy.ts";
-import { calculateCashUnit } from "../../../core/math/LedgerCalculator.ts";
+import { calculateSwapCash, tracksUse } from "../../../core/math/LedgerCalculator.ts";
 import { Card } from "../../../core/ui/Surfaces.tsx";
 import { Txt } from "../../../core/ui/Txt.tsx";
 import { StepScaffold } from "../components/StepScaffold.tsx";
 import type { StepProps } from "../StepProps.ts";
 
-/** The swap equation with the user's real cash unit. */
+const EXAMPLE_HABIT = HabitCatalog.find((h) => h.id === "walk_15") ?? HabitCatalog[0];
+
+/** The swap equation in the user's own numbers: one use skipped, or for reels-only users the minutes of a walk. */
 export function S14({ profile, money, next }: StepProps) {
+  const swap = tracksUse(profile) ? OnboardingDetailCopy.s14OneSkipped : EXAMPLE_HABIT.title;
   return (
     <StepScaffold step="S14" onContinue={next}>
       <Card>
         <Txt variant="title" color="accentReclaimed" center testID="s14-equation">
-          {OnboardingDetailCopy.s14Equation(money(calculateCashUnit(profile)))}
+          {OnboardingDetailCopy.s14Equation(swap, money(calculateSwapCash(profile, EXAMPLE_HABIT.minutes)))}
         </Txt>
       </Card>
     </StepScaffold>

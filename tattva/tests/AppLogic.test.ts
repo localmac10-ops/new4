@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { localDayKey } from "../src/core/math/LedgerCalculator.ts";
 import type { ShieldStatus } from "../src/services/native-bridge/ShieldBridge.ts";
 import {
   isTriggerWindow,
@@ -14,11 +15,11 @@ import {
   dayNumber,
   HEARTBEAT_STALE_MS,
   isShieldDegraded,
-  localDayKey,
   resetDateMs,
   shouldPromptRating,
   streakDays,
   streakRestoreOffer,
+  unloggedDays,
 } from "../src/shell/AppLogic.ts";
 import { deepLinkTarget } from "../src/shell/DeepLinks.ts";
 
@@ -71,6 +72,13 @@ test("streakRestoreOffer sells back yesterday only, once, for a streak of three 
   // The day before yesterday was itself bought back: no second purchase in a row.
   assert.equal(streakRestoreOffer(logs, NOW + DAY, 0, ["2026-12-24"]), null);
   assert.equal(streakRestoreOffer([], NOW, 0, []), null);
+});
+
+test("unloggedDays asks about full days only and skips the ones already answered", () => {
+  assert.deepEqual(unloggedDays([], "2026-12-25", "2026-12-25"), []);
+  assert.deepEqual(unloggedDays([], "2026-12-25", "2026-12-26"), []);
+  assert.deepEqual(unloggedDays([], "2026-12-30", "2027-01-02"), ["2026-12-31", "2027-01-01"]);
+  assert.deepEqual(unloggedDays([{ dayKey: "2026-12-31", unitsUsed: 0 }], "2026-12-30", "2027-01-02"), ["2027-01-01"]);
 });
 
 test("resetDateMs is the taper length from today", () => {

@@ -1,14 +1,9 @@
 import { LedgerCopy } from "../copy/LedgerCopy.ts";
-import { currencyDefaults } from "./CurrencyDefaults.ts";
-import type { BurnProfile, LedgerSummary, ReclaimEvent, ReclaimEventType } from "./types.ts";
+import type { BurnProfile, DailyUse, LedgerClock, LedgerSummary, ReclaimEvent, ReclaimEventType } from "./types.ts";
 
-const MIN_CASH_CREDIT = 0.5;
-const MAX_CASH_CREDIT = 25.0;
-const DAILY_CAP_MULTIPLIER = 1.25;
-
-function clamp(val: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, val));
-}
+/** The starting value of the daily-use question, and the count assumed for profiles saved before it was asked. */
+export const DEFAULT_DAILY_USES = 10;
+export const MAX_DAILY_USES = 60;
 
 function round2(val: number): number {
   return Math.round(val * 100) / 100;
@@ -34,17 +29,30 @@ export function calculateLifetimeYearsLost(dailyScrollHours: number, age: number
   return Math.round(years * 10) / 10;
 }
 
-/** Cash credited for one swap before the daily cap: the daily burn split across the user's trigger moments. */
-export function calculateCashUnit(profile: BurnProfile): number {
-  const dailyBurnRate = calculateAnnualCashBurn(profile) / 365;
-  const triggers = Math.max(1, profile.baselineDailyTriggers);
-  const scale = currencyDefaults(profile.currencyCode).creditClampScale;
-  return clamp(dailyBurnRate / triggers, MIN_CASH_CREDIT * scale, MAX_CASH_CREDIT * scale);
+/** Nicotine savings are measured against logged use. Reels-only savings are measured in minutes taken back. */
+export function tracksUse(profile: BurnProfile): boolean {
+  return profile.forkType !== "reels";
 }
 
-/** Most cash a single day can credit, so the ledger cannot be spammed past what was actually burned. */
+export function usualDailyUses(profile: BurnProfile): number {
+  return profile.baselineDailyUnits > 0 ? profile.baselineDailyUnits : DEFAULT_DAILY_USES;
+}
+
+/** Cash one swap stands for: the cost of the use it replaced, or for reels-only users the value of its minutes. */
+export function calculateSwapCash(profile: BurnProfile, minutes: number): number {
+  if (!tracksUse(profile)) return (minutes / 60) * profile.hourlyTimeValue;
+  return calculateAnnualCashBurn(profile) / 365 / usualDailyUses(profile);
+}
+
+/** Most cash a single day can save: what a usual day costs. */
 export function calculateDailyCashCap(profile: BurnProfile): number {
-  return round2((calculateAnnualCashBurn(profile) / 365) * DAILY_CAP_MULTIPLIER);
+  return round2(calculateAnnualCashBurn(profile) / 365);
+}
+
+/** What a day leaves unspent at this many uses. Negative once use passes the usual amount. */
+export function calculateUnspentCash(profile: BurnProfile, unitsUsed: number): number {
+  const dailyBurnRate = calculateAnnualCashBurn(profile) / 365;
+  return round2(dailyBurnRate * (1 - unitsUsed / usualDailyUses(profile)));
 }
 
 /** Cash credited by events inside [startMs, endMs). */
@@ -61,6 +69,11 @@ export function sumCashSavedBetween(
   );
 }
 
+/** Local calendar day as YYYY-MM-DD. `utcOffsetMinutes` is east-positive. */
+export function localDayKey(nowMs: number, utcOffsetMinutes: number): string {
+  return new Date(nowMs + utcOffsetMinutes * 60_000).toISOString().slice(0, 10);
+}
+
 /** Start of the local calendar day containing nowMs, given the device's UTC offset. */
 export function startOfLocalDayMs(nowMs: number, utcOffsetMinutes: number): number {
   const offsetMs = utcOffsetMinutes * 60_000;
@@ -68,10 +81,10 @@ export function startOfLocalDayMs(nowMs: number, utcOffsetMinutes: number): numb
   return Math.floor((nowMs + offsetMs) / dayMs) * dayMs - offsetMs;
 }
 
-/** Projected savings if the user completes swapsPerDay swaps every day for the given number of days. */
-export function projectSavings(profile: BurnProfile, swapsPerDay: number, days: number): number {
+/** Projected savings if swaps of these lengths are completed every day for the given number of days. */
+export function projectSavings(profile: BurnProfile, swapMinutes: readonly number[], days: number): number {
   const perDay = Math.min(
-    Math.max(0, swapsPerDay) * round2(calculateCashUnit(profile)),
+    swapMinutes.reduce((acc, minutes) => acc + round2(calculateSwapCash(profile, minutes)), 0),
     calculateDailyCashCap(profile),
   );
   return round2(perDay * Math.max(0, days));
@@ -85,11 +98,12 @@ export function createReclaimEvent(params: {
   readonly minutesReclaimed: number;
   readonly profile: BurnProfile;
   readonly cashAlreadyCreditedToday: number;
+  readonly unitsUsedToday: number;
 }): ReclaimEvent {
   const annualBurn = calculateAnnualCashBurn(params.profile);
-  const dailyCap = calculateDailyCashCap(params.profile);
-  const rawUnit = calculateCashUnit(params.profile);
-  const remainingDailyBudget = Math.max(0, round2(dailyCap - params.cashAlreadyCreditedToday));
+  const rawUnit = calculateSwapCash(params.profile, params.minutesReclaimed);
+  const unspentToday = calculateUnspentCash(params.profile, params.unitsUsedToday);
+  const remainingDailyBudget = Math.max(0, round2(unspentToday - params.cashAlreadyCreditedToday));
   const creditedCash = round2(Math.min(rawUnit, remainingDailyBudget));
 
   return {
@@ -105,16 +119,50 @@ export function createReclaimEvent(params: {
   };
 }
 
+/**
+ * Cash saved, day by day.
+ * - A full past day with logged use saves what was left unspent. Going over the usual amount subtracts.
+ * - Today, the part-day of onboarding, and days nobody answered for count only their swaps,
+ *   and never more than the logged use leaves unspent.
+ */
+function calculateCashSaved(
+  profile: BurnProfile,
+  events: readonly ReclaimEvent[],
+  uses: readonly DailyUse[],
+  clock: LedgerClock,
+): { readonly total: number; readonly today: number } {
+  const swapCash = new Map<string, number>();
+  for (const e of events) {
+    const day = localDayKey(e.timestampMs, clock.utcOffsetMinutes);
+    swapCash.set(day, (swapCash.get(day) ?? 0) + e.cashSaved);
+  }
+  const used = new Map(tracksUse(profile) ? uses.map((u) => [u.dayKey, u.unitsUsed] as const) : []);
+
+  let total = 0;
+  let today = 0;
+  for (const day of new Set([...swapCash.keys(), ...used.keys()])) {
+    const unitsUsed = used.get(day);
+    const unspent = calculateUnspentCash(profile, unitsUsed ?? 0);
+    const wholeDayKnown = unitsUsed !== undefined && day > clock.startDayKey && day < clock.todayKey;
+    const saved = wholeDayKnown ? unspent : Math.min(swapCash.get(day) ?? 0, unspent);
+    total += saved;
+    if (day === clock.todayKey) today = saved;
+  }
+  return { total: Math.max(0, round2(total)), today: Math.max(0, round2(today)) };
+}
+
 export function calculateLedgerSummary(
   profile: BurnProfile,
   events: readonly ReclaimEvent[],
+  uses: readonly DailyUse[],
+  clock: LedgerClock,
 ): LedgerSummary {
   const annualCashBurn = calculateAnnualCashBurn(profile);
   const dailyBurnRate = round2(annualCashBurn / 365);
   const annualHoursLost = calculateAnnualHoursLost(profile.dailyScrollHours);
   const lifetimeYearsLost = calculateLifetimeYearsLost(profile.dailyScrollHours, profile.age);
 
-  const totalCashSaved = round2(events.reduce((acc, e) => acc + e.cashSaved, 0));
+  const { total: totalCashSaved, today: cashSavedToday } = calculateCashSaved(profile, events, uses, clock);
   const totalMinutesReclaimed = events.reduce((acc, e) => acc + e.minutesReclaimed, 0);
   const debtPaybackRatio =
     annualCashBurn > 0 ? Math.min(1, round2(totalCashSaved / annualCashBurn)) : 0;
@@ -125,6 +173,7 @@ export function calculateLedgerSummary(
     annualHoursLost,
     lifetimeYearsLost,
     totalCashSaved,
+    cashSavedToday,
     totalMinutesReclaimed,
     debtPaybackRatio,
   };

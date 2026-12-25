@@ -53,7 +53,6 @@ const snapshot: AppSnapshot = {
     dailyScrollHours: 4,
     weeklyCashSpend: 46.35,
     hourlyTimeValue: 15,
-    baselineDailyTriggers: 2,
     baselineDailyUnits: 12,
     targetQuitWeeks: 8,
   },
@@ -91,7 +90,7 @@ const snapshot: AppSnapshot = {
     onboardingCompletedAtMs: 1_700_000_000_000,
     shieldEnabled: true,
     triggerWindows: ["waking_up", "before_bed"],
-    taper: { baselineDailyUnits: 12, targetQuitWeeks: 8, costPerUnit: 0.6, startedAtMs: 1_700_000_000_000 },
+    taper: { baselineDailyUnits: 12, targetQuitWeeks: 8, startedAtMs: 1_700_000_000_000 },
   },
 };
 
@@ -113,6 +112,9 @@ async function exerciseStore(store: TattvaStore): Promise<void> {
   await store.setTaperLog({ dayKey: "2026-12-25", unitsUsed: 9 }); // same day overwrites
   await store.saveSettings(snapshot.settings);
   assert.deepEqual(await store.load(), snapshot);
+  await store.setTaperLog({ dayKey: "2026-12-26", unitsUsed: 1 });
+  await store.removeTaperLog("2026-12-26"); // undoing the only use leaves the day unanswered, not at zero
+  assert.deepEqual((await store.load()).taperLogs, snapshot.taperLogs);
 
   // Habit order is the order given, and replace removes the old set.
   await store.replaceHabits([snapshot.habits[1]!]);
@@ -180,4 +182,11 @@ test("validation rejects malformed imports and fills defaults for older settings
   assert.throws(() => parseSnapshot({ ...snapshot, profile: { ...snapshot.profile, forkType: "x" } }), SnapshotFormatError);
   assert.throws(() => parseSnapshot("nope"), SnapshotFormatError);
   assert.deepEqual(parseSettings({}), DEFAULT_SETTINGS);
+  // The first test build stored a trigger count and a separate cost per use. Both are ignored now.
+  const fromFirstBuild = {
+    ...snapshot,
+    profile: { ...snapshot.profile, baselineDailyTriggers: 2 },
+    settings: { ...snapshot.settings, taper: { ...snapshot.settings.taper, costPerUnit: 0.6 } },
+  };
+  assert.deepEqual(parseSnapshot(fromFirstBuild), snapshot);
 });

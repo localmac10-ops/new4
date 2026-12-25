@@ -63,7 +63,6 @@ export function parseProfile(v: unknown, path = "profile"): BurnProfile {
     dailyScrollHours: num(o.dailyScrollHours, `${path}.dailyScrollHours`),
     weeklyCashSpend: num(o.weeklyCashSpend, `${path}.weeklyCashSpend`),
     hourlyTimeValue: num(o.hourlyTimeValue, `${path}.hourlyTimeValue`),
-    baselineDailyTriggers: num(o.baselineDailyTriggers, `${path}.baselineDailyTriggers`),
     baselineDailyUnits: num(o.baselineDailyUnits, `${path}.baselineDailyUnits`),
     targetQuitWeeks: oneOf(o.targetQuitWeeks, QUIT_WEEKS, `${path}.targetQuitWeeks`),
   };
@@ -113,7 +112,6 @@ function parseTaper(v: unknown, path: string): TaperSettings {
   return {
     baselineDailyUnits: num(o.baselineDailyUnits, `${path}.baselineDailyUnits`),
     targetQuitWeeks: oneOf(o.targetQuitWeeks, QUIT_WEEKS, `${path}.targetQuitWeeks`),
-    costPerUnit: num(o.costPerUnit, `${path}.costPerUnit`),
     startedAtMs: num(o.startedAtMs, `${path}.startedAtMs`),
   };
 }

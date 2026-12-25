@@ -2,19 +2,20 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
-import { currentTaperWeek, localDayKey } from "../../shell/AppLogic.ts";
+import { currentTaperWeek } from "../../shell/AppLogic.ts";
 import { LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
 import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
 import { TaperCopy } from "../../core/copy/TaperCopy.ts";
-import { currencyDefaults } from "../../core/math/CurrencyDefaults.ts";
-import { calculateAvoidedUnitsSavings, generateTaperPlan } from "../../core/math/TaperPlanner.ts";
+import { calculateSwapCash, MAX_DAILY_USES, usualDailyUses } from "../../core/math/LedgerCalculator.ts";
+import { generateTaperPlan } from "../../core/math/TaperPlanner.ts";
 import type { ReclaimEvent } from "../../core/math/types.ts";
 import { Spacing } from "../../core/tokens/Spacing.ts";
-import { ChoiceRow, LinkButton, PrimaryButton, SecondaryButton } from "../../core/ui/Buttons.tsx";
+import { ChoiceRow, PrimaryButton } from "../../core/ui/Buttons.tsx";
 import { Stepper } from "../../core/ui/Controls.tsx";
 import { Card, Sheet } from "../../core/ui/Surfaces.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
 import { ReclaimReceiptModal } from "../ledger/ReclaimReceiptModal.tsx";
+import { UseToday } from "../ledger/UseToday.tsx";
 import { useGate } from "../paywall/PaywallGate.tsx";
 import { DailyAllowanceRing } from "./DailyAllowanceRing.tsx";
 
@@ -28,9 +29,7 @@ export function TaperTabScreen() {
   const profile = snapshot.profile;
   const taper = snapshot.settings.taper;
 
-  const perUseStep = Math.max(0.25, currencyDefaults(env.currencyCode).weeklySpendStep / 20);
-  const [baseline, setBaseline] = useState(10);
-  const [costPerUnit, setCostPerUnit] = useState(perUseStep * 2);
+  const [baseline, setBaseline] = useState(profile === null ? 0 : usualDailyUses(profile));
   const [weeks, setWeeks] = useState<QuitWeeks>(8);
   const [cravingOpen, setCravingOpen] = useState(false);
   const [receipt, setReceipt] = useState<ReclaimEvent | null>(null);
@@ -70,7 +69,7 @@ export function TaperTabScreen() {
   if (taper === null) {
     const start = async () => {
       await app.updateSettings({
-        taper: { baselineDailyUnits: baseline, targetQuitWeeks: weeks, costPerUnit, startedAtMs: Date.now() },
+        taper: { baselineDailyUnits: baseline, targetQuitWeeks: weeks, startedAtMs: Date.now() },
       });
       await app.saveProfile({ ...profile, baselineDailyUnits: baseline, targetQuitWeeks: weeks });
     };
@@ -80,17 +79,10 @@ export function TaperTabScreen() {
         <Txt variant="title">{TaperCopy.setupTitle}</Txt>
         <Txt color="textSecondary">{TaperCopy.setupSubhead}</Txt>
         <Txt variant="bodyBold">{TaperCopy.baselineLabel}</Txt>
-        <Stepper testID="taper-baseline" value={baseline} step={1} min={1} max={60} onChange={setBaseline} formatValue={(v) => `${v}`} />
-        <Txt variant="bodyBold">{TaperCopy.costLabel}</Txt>
-        <Stepper
-          testID="taper-cost"
-          value={costPerUnit}
-          step={perUseStep}
-          min={perUseStep}
-          max={perUseStep * 200}
-          onChange={setCostPerUnit}
-          formatValue={money}
-        />
+        <Stepper testID="taper-baseline" value={baseline} step={1} min={1} max={MAX_DAILY_USES} onChange={setBaseline} formatValue={(v) => `${v}`} />
+        <Txt variant="caption" color="textSecondary" testID="taper-cost">
+          {TaperCopy.baselineNote(money(calculateSwapCash({ ...profile, baselineDailyUnits: baseline }, 0)))}
+        </Txt>
         <Txt variant="bodyBold">{TaperCopy.weeksLabel}</Txt>
         <View style={styles.stack}>
           {WEEK_OPTIONS.map((option) => (
@@ -113,9 +105,7 @@ export function TaperTabScreen() {
   const plan = generateTaperPlan(taper.baselineDailyUnits, taper.targetQuitWeeks);
   const week = currentTaperWeek(taper.startedAtMs, now, plan.weeks.length);
   const allowance = week === "finished" ? 0 : (plan.weeks[week - 1]?.dailyAllowance ?? 0);
-  const dayKey = localDayKey(now, env.utcOffsetMinutes);
-  const used = snapshot.taperLogs.find((l) => l.dayKey === dayKey)?.unitsUsed ?? 0;
-  const setUsed = (unitsUsed: number) => void app.setTaperLog({ dayKey, unitsUsed: Math.max(0, unitsUsed) });
+  const used = snapshot.taperLogs.find((l) => l.dayKey === app.clock.todayKey)?.unitsUsed ?? 0;
 
   const swap = async (title: string, minutes: number) => {
     setCravingOpen(false);
@@ -132,11 +122,7 @@ export function TaperTabScreen() {
         </Txt>
         <DailyAllowanceRing used={used} allowance={allowance} />
         {used > allowance ? <Txt color="accentBurned">{TaperCopy.overLine(used - allowance)}</Txt> : null}
-        <Txt color="accentReclaimed" testID="taper-avoided">
-          {TaperCopy.avoidedLine(money(calculateAvoidedUnitsSavings(taper.baselineDailyUnits, used, taper.costPerUnit)))}
-        </Txt>
-        <SecondaryButton testID="taper-log" label={TaperCopy.logUnitCta} onPress={() => setUsed(used + 1)} />
-        {used > 0 ? <LinkButton testID="taper-undo" label={TaperCopy.undoCta} onPress={() => setUsed(used - 1)} /> : null}
+        <UseToday />
         <PrimaryButton testID="taper-craving" label={TaperCopy.cravingCta} tone="accentReclaimed" onPress={() => setCravingOpen(true)} />
 
         <Txt variant="title">{TaperCopy.planHeader}</Txt>

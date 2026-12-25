@@ -117,23 +117,24 @@ test("builds the burn profile per fork", () => {
     ...initialAnswers("USD"),
     dailyScrollHours: 2,
     weeklyCashSpend: 46.35,
+    dailyUses: 14,
     triggerWindows: ["stress", "before_bed"],
     firstName: "  Aarav ",
   };
   const both = buildBurnProfile({ ...base, forkType: "both" }, "USD", "p1");
   assert.equal(both.firstName, "Aarav");
-  assert.equal(both.baselineDailyTriggers, 2);
+  assert.equal(both.baselineDailyUnits, 14);
   assert.equal(calculateAnnualCashBurn(both), 2410.2);
 
   // Reels-only: no cash spend, so the burn is focus value at the currency's hourly default.
   const reels = buildBurnProfile({ ...base, forkType: "reels" }, "USD", "p1");
   assert.equal(reels.weeklyCashSpend, 0);
+  assert.equal(reels.baselineDailyUnits, 0);
   assert.equal(calculateAnnualCashBurn(reels), 2 * 365 * 15);
   assert.equal(reels.primaryViceLabel, "Reels & Shorts");
 
   const nicotine = buildBurnProfile({ ...base, forkType: "nicotine", triggerWindows: [] }, "INR", "p1");
   assert.equal(nicotine.dailyScrollHours, 0);
-  assert.equal(nicotine.baselineDailyTriggers, 1);
   assert.equal(nicotine.hourlyTimeValue, 250);
   assert.equal(buildBurnProfile(base, "USD", "p1").forkType, "both");
 });

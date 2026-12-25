@@ -25,12 +25,3 @@ export function generateTaperPlan(
     weeks,
   };
 }
-
-export function calculateAvoidedUnitsSavings(
-  baselineDailyUnits: number,
-  actualUnitsUsed: number,
-  costPerUnit: number,
-): number {
-  const avoided = Math.max(0, baselineDailyUnits - Math.max(0, actualUnitsUsed));
-  return Math.round(avoided * Math.max(0, costPerUnit) * 100) / 100;
-}

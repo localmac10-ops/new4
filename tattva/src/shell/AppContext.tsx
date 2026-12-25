@@ -10,10 +10,11 @@ import {
   calculateLedgerSummary,
   createReclaimEvent,
   formatCurrency,
+  localDayKey,
   startOfLocalDayMs,
   sumCashSavedBetween,
 } from "../core/math/LedgerCalculator.ts";
-import type { BurnProfile, ReclaimEvent, ReclaimEventType } from "../core/math/types.ts";
+import type { BurnProfile, LedgerClock, LedgerSummary, ReclaimEvent, ReclaimEventType } from "../core/math/types.ts";
 import { createAnalyticsTracker, type AnalyticsTracker } from "../services/analytics/MixpanelTracker.ts";
 import { createStorePricingPort } from "../services/commerce/createStorePricingPort.ts";
 import {
@@ -55,6 +56,9 @@ export interface AppEnvironment {
 export interface AppContextValue {
   readonly env: AppEnvironment;
   readonly snapshot: AppSnapshot;
+  readonly clock: LedgerClock;
+  /** The one set of savings figures every surface shows. Null until there is a profile. */
+  readonly summary: LedgerSummary | null;
   readonly entitled: boolean;
   readonly mode: AccessMode;
   readonly catalog: ProductCatalog;
@@ -72,6 +76,7 @@ export interface AppContextValue {
   saveProfile(profile: BurnProfile): Promise<void>;
   replaceHabits(habits: readonly HabitReplacement[]): Promise<void>;
   setTaperLog(entry: TaperLogEntry): Promise<void>;
+  removeTaperLog(dayKey: string): Promise<void>;
   importSnapshot(snapshot: AppSnapshot): Promise<void>;
   eraseEverything(): Promise<void>;
   purchase(sku: PlanSkuKey): Promise<PurchaseOutcome>;
@@ -186,6 +191,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
     async (eventType, habitTitle, minutes, timestampMs = Date.now()) => {
       const current = snapshotRef.current;
       if (store === null || current.profile === null) return null;
+      const dayKey = localDayKey(timestampMs, deviceEnv.utcOffsetMinutes);
       const dayStart = startOfLocalDayMs(timestampMs, deviceEnv.utcOffsetMinutes);
       const event = createReclaimEvent({
         id: newId(),
@@ -195,6 +201,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         minutesReclaimed: minutes,
         profile: current.profile,
         cashAlreadyCreditedToday: sumCashSavedBetween(current.events, dayStart, dayStart + 86_400_000),
+        unitsUsedToday: current.taperLogs.find((l) => l.dayKey === dayKey)?.unitsUsed ?? 0,
       });
       await store.appendEvent(event);
       const events = [...current.events, event];
@@ -217,9 +224,22 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
   // Keep the native surfaces (block screen, widget) in step with the Ledger.
   const profile = snapshot.profile;
   const firstHabit = snapshot.habits[0];
-  const totalSaved = profile === null ? 0 : calculateLedgerSummary(profile, snapshot.events).totalCashSaved;
-  const todayStart = startOfLocalDayMs(Date.now(), deviceEnv.utcOffsetMinutes);
-  const todaySaved = sumCashSavedBetween(snapshot.events, todayStart, todayStart + 86_400_000);
+  const todayKey = localDayKey(Date.now(), deviceEnv.utcOffsetMinutes);
+  const startedAtMs = snapshot.settings.onboardingCompletedAtMs;
+  const clock = useMemo<LedgerClock>(
+    () => ({
+      startDayKey: startedAtMs === null ? todayKey : localDayKey(startedAtMs, deviceEnv.utcOffsetMinutes),
+      todayKey,
+      utcOffsetMinutes: deviceEnv.utcOffsetMinutes,
+    }),
+    [startedAtMs, todayKey, deviceEnv.utcOffsetMinutes],
+  );
+  const summary = useMemo(
+    () => (profile === null ? null : calculateLedgerSummary(profile, snapshot.events, snapshot.taperLogs, clock)),
+    [profile, snapshot.events, snapshot.taperLogs, clock],
+  );
+  const totalSaved = summary?.totalCashSaved ?? 0;
+  const todaySaved = summary?.cashSavedToday ?? 0;
   useEffect(() => {
     if (profile === null) return;
     void ShieldBridge?.setOverlayContext({
@@ -284,6 +304,8 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
     return {
       env,
       snapshot,
+      clock,
+      summary,
       entitled,
       mode,
       catalog,
@@ -347,6 +369,12 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         });
       },
 
+      async removeTaperLog(dayKey) {
+        await db.removeTaperLog(dayKey);
+        const current = snapshotRef.current;
+        commit({ ...current, taperLogs: current.taperLogs.filter((l) => l.dayKey !== dayKey) });
+      },
+
       async importSnapshot(next) {
         await db.replaceAll(next);
         commit(await db.load());
@@ -398,7 +426,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         return active;
       },
     };
-  }, [loaded, env, snapshot, entitled, mode, catalog, shieldStatus, money, logReclaim, refreshShieldStatus]);
+  }, [loaded, env, snapshot, clock, summary, entitled, mode, catalog, shieldStatus, money, logReclaim, refreshShieldStatus]);
 
   if (loadFailed) return <>{renderLoadError(() => setAttempt((n) => n + 1))}</>;
   if (value === null) return <>{renderLoading()}</>;

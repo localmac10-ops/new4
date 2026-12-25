@@ -6,7 +6,6 @@ import { captureRef } from "react-native-view-shot";
 import { useApp } from "../../shell/AppContext.tsx";
 import { LedgerCopy, LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
 import { VaultCopy } from "../../core/copy/VaultCopy.ts";
-import { calculateLedgerSummary } from "../../core/math/LedgerCalculator.ts";
 import { Colors } from "../../core/tokens/Colors.ts";
 import { Spacing } from "../../core/tokens/Spacing.ts";
 import { Txt } from "../../core/ui/Txt.tsx";
@@ -28,7 +27,7 @@ export interface ShareReceipt {
  * system share sheet. Only totals appear on it: no name, age or habit titles.
  */
 export function useShareReceipt(): ShareReceipt {
-  const { snapshot, money } = useApp();
+  const { snapshot, summary, money } = useApp();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const available = Platform.OS !== "web";
 
@@ -39,7 +38,6 @@ export function useShareReceipt(): ShareReceipt {
   }, [available]);
 
   const profile = snapshot.profile;
-  const summary = profile === null ? null : calculateLedgerSummary(profile, snapshot.events);
 
   const canvas =
     !available || profile === null || summary === null ? null : (

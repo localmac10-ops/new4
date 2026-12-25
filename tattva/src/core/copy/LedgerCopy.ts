@@ -7,8 +7,7 @@ export const LedgerCopy = {
     `Saved against the ${formattedAnnualBurn}/yr you were burning on ${viceLabel}`,
   burnedDebtSummary: (formattedAnnualBurn: string, lifetimeYears: number): string =>
     `Burned pace: ${formattedAnnualBurn}/yr · ${lifetimeYears.toFixed(1)} yrs of life`,
-  dailyCapReachedNote:
-    "Daily cash credit cap reached — minutes and streak still count toward your reset.",
+  dailyCapReachedNote: "There is no more cash to save today. Minutes and streak still count.",
 } as const;
 
 /** Burn label by fork, used in the contrast line ("…you were burning on {label}"). */
@@ -46,4 +45,20 @@ export const LedgerHomeCopy = {
   recentHeader: "Recent receipts",
   emptyReceipts: "Your first swap stamps your first receipt.",
   greeting: (firstName: string): string => (firstName === "" ? "Your Ledger" : `${firstName}'s Ledger`),
+} as const;
+
+/** Logging real use, and asking about days with no answer. */
+export const UseCopy = {
+  todayLine: (used: number, usual: number): string => `${used} used today · usually ${usual}`,
+  paceLine: (formattedAmount: string): string => `Stop here and today saves ${formattedAmount}.`,
+  usualReachedLine: "That is your usual amount. Today saves nothing.",
+  overLine: (formattedAmount: string): string => `Today is costing ${formattedAmount} more than usual.`,
+  firstDayLine: "Today is only part of a day, so just your swaps count. Full days start tomorrow.",
+  logCta: "I Used One",
+  undoCta: "Undo",
+  checkInYesterday: "How many did you use yesterday?",
+  checkInDays: (days: number): string => `How many a day did you use over the last ${days} days?`,
+  checkInNote: "Only days you answer for count as saved.",
+  checkInSave: "Save",
+  checkInNone: "None at All",
 } as const;

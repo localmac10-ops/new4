@@ -22,6 +22,9 @@ export function createMemoryStore(initial: AppSnapshot = EMPTY_SNAPSHOT): Tattva
         taperLogs: [...state.taperLogs.filter((t) => t.dayKey !== entry.dayKey), entry],
       };
     },
+    removeTaperLog: async (dayKey) => {
+      state = { ...state, taperLogs: state.taperLogs.filter((t) => t.dayKey !== dayKey) };
+    },
     saveSettings: async (settings) => {
       state = { ...state, settings };
     },

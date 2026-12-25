@@ -1,12 +1,9 @@
+import { localDayKey } from "../core/math/LedgerCalculator.ts";
+import type { DailyUse } from "../core/math/types.ts";
 import type { ShieldStatus } from "../services/native-bridge/ShieldBridge.ts";
 import type { AppSettings } from "../services/storage/StoreTypes.ts";
 
 const DAY_MS = 86_400_000;
-
-/** Local calendar day as YYYY-MM-DD. `utcOffsetMinutes` is east-positive. */
-export function localDayKey(nowMs: number, utcOffsetMinutes: number): string {
-  return new Date(nowMs + utcOffsetMinutes * 60_000).toISOString().slice(0, 10);
-}
 
 /** 1-based day counter since `startMs`. */
 export function dayNumber(startMs: number, nowMs: number): number {
@@ -55,6 +52,23 @@ export function streakRestoreOffer(
   if (!logged.has(localDayKey(dayBefore, utcOffsetMinutes))) return null;
   const brokenStreak = streakDays(timestampsMs, dayBefore, utcOffsetMinutes, restoredDays);
   return brokenStreak >= MIN_RESTORABLE_STREAK ? { missedDay, brokenStreak } : null;
+}
+
+function nextDayKey(dayKey: string): string {
+  return new Date(Date.parse(`${dayKey}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Full days with no use logged, oldest first. The Ledger asks about these before
+ * it counts them. The start day is only part of a day, and today is still open.
+ */
+export function unloggedDays(uses: readonly DailyUse[], startDayKey: string, todayKey: string): readonly string[] {
+  const logged = new Set(uses.map((u) => u.dayKey));
+  const days: string[] = [];
+  for (let day = nextDayKey(startDayKey); day < todayKey; day = nextDayKey(day)) {
+    if (!logged.has(day)) days.push(day);
+  }
+  return days;
 }
 
 /** 1-based taper week, or "finished" once every week of the plan has passed. */

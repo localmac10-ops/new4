@@ -37,8 +37,8 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
     cta: "Continue",
   },
   S06: {
-    headline: "How much do you spend each week on vapes, pouches, or impulse habits?",
-    subhead: "We'll use this exact number to track what you save against it.",
+    headline: "How much do you use, and what does it cost you?",
+    subhead: "Your savings are worked out from these two numbers and what you log.",
     cta: "Continue",
   },
   S07: {
@@ -191,10 +191,12 @@ export type Symptom = (typeof SymptomOptions)[number]["id"];
 /** Parameterized and secondary lines for the onboarding screens. */
 export const OnboardingDetailCopy = {
   back: "Back",
+  s01SavedFace: (formattedDailyBurn: string): string => `+${formattedDailyBurn} every day you stay free`,
   s01BurnedFace: (formattedAnnualBurn: string): string => `-${formattedAnnualBurn}/yr`,
   s02Stamp: (formattedZero: string): string => `Day 0 · ${formattedZero} Reclaimed · Today`,
   s05HoursValue: (hours: number): string => (hours >= 10 ? "10h+" : `${hours}h`),
-  s06PerWeek: "per week",
+  s06DailyLabel: "Times a day",
+  s06PerWeek: "Spend per week",
   s08Yes: "Yes — it didn't stick",
   s08No: "Not really",
   s08SystemLabel: "Taत्त्व System",
@@ -211,13 +213,15 @@ export const OnboardingDetailCopy = {
       : `You're on track to burn ${formattedAnnualBurn} and ${lifetimeYears.toFixed(1)} years of your life.`,
   s13FocusValueNote: "Cash figure values your scrolling hours as lost focus time.",
   s13DotGridCaption: "Each dot is a year you have left. Red dots are on course to be scrolled away.",
-  s14Equation: (formattedUnit: string): string =>
-    `1 Habit Swap → +${formattedUnit} Saved Against Burned Cash`,
+  s14Equation: (swap: string, formattedUnit: string): string =>
+    `${swap} → +${formattedUnit} Saved Against Burned Cash`,
+  s14OneSkipped: "1 Use Skipped",
   s15Picked: (count: number): string => `${count} of 3 chosen`,
   s16ResetDate: (formattedDate: string): string => `Your Taत्त्व Reset Date: ${formattedDate}`,
   s16Day30: (formattedAmount: string): string => `Day 30 · ${formattedAmount} reclaimed`,
   s16Year1: (formattedAmount: string): string => `Year 1 · ${formattedAmount} reclaimed`,
   s16ProjectionNote: "Projection if you complete your 3 habit swaps every day.",
+  s16ProjectionUseNote: "Projection if 3 swaps a day each replace one use.",
   s17IosMockTitle: "“Taत्त्व” Would Like to Access Screen Time",
   s17IosMockBody: "Providing access lets Taत्त्व restrict the apps you choose. Your data stays on this iPhone.",
   s17IosMockContinue: "Continue",

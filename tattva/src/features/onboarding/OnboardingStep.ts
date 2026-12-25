@@ -7,6 +7,7 @@ import type {
   TriggerWindow,
 } from "../../core/copy/OnboardingCopy.ts";
 import { currencyDefaults } from "../../core/math/CurrencyDefaults.ts";
+import { DEFAULT_DAILY_USES } from "../../core/math/LedgerCalculator.ts";
 import type { BurnProfile, ForkType } from "../../core/math/types.ts";
 import { DEFAULT_SETTINGS, type FeedRules } from "../../services/storage/StoreTypes.ts";
 
@@ -27,6 +28,7 @@ export interface OnboardingAnswers {
   readonly attribution: AttributionSource | null;
   readonly dailyScrollHours: number;
   readonly weeklyCashSpend: number;
+  readonly dailyUses: number;
   readonly triggerWindows: readonly TriggerWindow[];
   readonly triedWillpower: boolean | null;
   readonly age: number;
@@ -46,6 +48,7 @@ export function initialAnswers(currencyCode: string): OnboardingAnswers {
     attribution: null,
     dailyScrollHours: 3,
     weeklyCashSpend: currencyDefaults(currencyCode).defaultWeeklySpend,
+    dailyUses: DEFAULT_DAILY_USES,
     triggerWindows: [],
     triedWillpower: null,
     age: 25,
@@ -162,9 +165,7 @@ export function buildBurnProfile(
     dailyScrollHours: fork === "nicotine" ? 0 : answers.dailyScrollHours,
     weeklyCashSpend: fork === "reels" ? 0 : answers.weeklyCashSpend,
     hourlyTimeValue: currencyDefaults(currencyCode).hourlyTimeValue,
-    // Each selected trigger window is one daily moment a swap can replace.
-    baselineDailyTriggers: Math.max(1, answers.triggerWindows.length),
-    baselineDailyUnits: 0,
+    baselineDailyUnits: fork === "reels" ? 0 : answers.dailyUses,
     targetQuitWeeks: 8,
   };
 }
