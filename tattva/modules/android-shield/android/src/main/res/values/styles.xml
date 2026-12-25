@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Platform theme on purpose: the block screen must not depend on AppCompat or React Native. -->
+  <style name="TattvaShieldBlockTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/tattva_shield_obsidian</item>
+    <item name="android:statusBarColor">@color/tattva_shield_obsidian</item>
+    <item name="android:navigationBarColor">@color/tattva_shield_obsidian</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowAnimationStyle">@null</item>
+  </style>
+</resources>

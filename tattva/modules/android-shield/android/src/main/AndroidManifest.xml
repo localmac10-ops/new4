@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Library manifest of the Tattva Android module. It is merged into the app, so
+  everything Google Play reviews about the Shield is visible in this one file.
+
+  Deliberately absent:
+    - QUERY_ALL_PACKAGES. <queries> below lists exactly the three target apps.
+    - INTERNET for the :shield process's own use. The app holds INTERNET for the
+      Drive backup in the main process; no class that runs in :shield opens a socket.
+    - SYSTEM_ALERT_WINDOW, PACKAGE_USAGE_STATS, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
+    - Any native library (.so).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- "Repair Shield" notification and the ongoing Shield notification (runtime permission on Android 13+, asked from JS). -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- OEM survival: keeps the :shield process in the foreground state while blocking is on. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <!-- Re-arm the heartbeat and the foreground service after a reboot. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+  <!-- Package visibility: only what the selector table needs a versionCode for. -->
+  <queries>
+    <package android:name="com.instagram.android" />
+    <package android:name="com.google.android.youtube" />
+    <package android:name="com.zhiliaoapp.musically" />
+  </queries>
+
+  <application>
+
+    <!--
+      Reels/Shorts blocker (PDR 7.2). Own process, never loads React Native.
+      Scope, event types and isAccessibilityTool="false" are in the referenced XML.
+    -->
+    <service
+      android:name=".service.TattvaAccessibilityService"
+      android:exported="true"
+      android:label="@string/tattva_shield_accessibility_label"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+      android:process=":shield">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/tattva_accessibility_service_config" />
+    </service>
+
+    <!-- specialUse foreground service. Never shortService, never dataSync. -->
+    <service
+      android:name=".service.ShieldForegroundService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse"
+      android:process=":shield">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Keeps the user-enabled short-video feed blocker (an AccessibilityService limited to Instagram Reels, YouTube Shorts and TikTok) alive on devices whose battery manager kills background services. It does no other work and uses no network." />
+    </service>
+
+    <!-- Native block screen shown after leaving a feed. Plain views, :shield process. -->
+    <activity
+      android:name=".service.ShieldBlockActivity"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:launchMode="singleTask"
+      android:noHistory="true"
+      android:process=":shield"
+      android:taskAffinity=""
+      android:theme="@style/TattvaShieldBlockTheme" />
+
+    <!-- Main process. Protected broadcasts only; cannot be triggered by other apps. -->
+    <receiver
+      android:name=".service.ShieldBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+
+    <!-- Home-screen widget. Exported because the launcher's widget host must reach it. -->
+    <receiver
+      android:name=".widget.TattvaWidgetProvider"
+      android:exported="true"
+      android:label="@string/tattva_widget_label"
+      android:process=":widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/tattva_widget_info" />
+    </receiver>
+
+    <!-- Quick-log tap. Not exported: only our own widget's PendingIntent reaches it. -->
+    <receiver
+      android:name=".widget.WidgetQuickLogReceiver"
+      android:exported="false"
+      android:process=":widget" />
+
+  </application>
+</manifest>

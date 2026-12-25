@@ -1,0 +1,2 @@
+# Written by @bacons/apple-targets on every prebuild from the `colors` in expo-target.config.js.
+targets/*/Assets.xcassets/

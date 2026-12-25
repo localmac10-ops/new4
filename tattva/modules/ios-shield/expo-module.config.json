@@ -1,0 +1,12 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "podspecPath": "TattvaShield.podspec",
+    "modules": [
+      "TattvaShieldModule",
+      "TattvaDeviceModule",
+      "TattvaWidgetModule",
+      "TattvaCloudBackupModule"
+    ]
+  }
+}

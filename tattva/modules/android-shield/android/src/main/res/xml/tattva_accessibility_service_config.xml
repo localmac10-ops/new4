@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PDR 7.2. Every attribute here is part of the Play policy story:
+  - packageNames: the service is only ever told about these three apps. Banking,
+    messaging and keyboard apps never reach it.
+  - isAccessibilityTool="false": this is not an assistive tool for people with
+    disabilities and must not be presented as one.
+  - Event types: window state, window content, view scrolled. Nothing about typing,
+    clicks, focus, notifications or gestures.
+  - flagReportViewIds: resource IDs are what the selector table matches on.
+  - flagIncludeNotImportantViews: the feed containers are often not "important for
+    accessibility"; without them neither the ID match nor the structural fallback can see the pager.
+  - notificationTimeout 0: scroll deltas are summed per event; batching would drop some.
+  - No canPerformGestures, no key event filtering, no screenshots, no touch exploration.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+  android:accessibilityFeedbackType="feedbackGeneric"
+  android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
+  android:canRetrieveWindowContent="true"
+  android:description="@string/tattva_shield_accessibility_description"
+  android:isAccessibilityTool="false"
+  android:notificationTimeout="0"
+  android:packageNames="com.instagram.android,com.google.android.youtube,com.zhiliaoapp.musically"
+  android:summary="@string/tattva_shield_accessibility_summary" />
