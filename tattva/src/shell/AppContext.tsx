@@ -224,7 +224,18 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
   // Keep the native surfaces (block screen, widget) in step with the Ledger.
   const profile = snapshot.profile;
   const firstHabit = snapshot.habits[0];
-  const todayKey = localDayKey(Date.now(), deviceEnv.utcOffsetMinutes);
+  const [todayKey, setTodayKey] = useState(() => localDayKey(Date.now(), deviceEnv.utcOffsetMinutes));
+  useEffect(() => {
+    // The day also changes while the app is open or waiting in the background. Use must land on the right one.
+    const update = () => setTodayKey(localDayKey(Date.now(), deviceEnv.utcOffsetMinutes));
+    const now = Date.now();
+    const timer = setTimeout(update, startOfLocalDayMs(now, deviceEnv.utcOffsetMinutes) + 86_400_000 - now + 100);
+    const subscription = AppState.addEventListener("change", update);
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [todayKey, deviceEnv.utcOffsetMinutes]);
   const startedAtMs = snapshot.settings.onboardingCompletedAtMs;
   const clock = useMemo<LedgerClock>(
     () => ({
