@@ -10,7 +10,7 @@ android {
   namespace "app.tattva.shield"
   defaultConfig {
     // PDR 7.2 / 5.1: Android 10 is the floor (thermal status, background-activity rules, foreground service types).
-    minSdkVersion 29
+    minSdk = 29
     versionCode 1
     versionName "1.0.0"
   }

@@ -73,6 +73,25 @@ class BlockDecisionEngineTest {
     assertEquals(back, engine.onDetection(INSTAGRAM, 5_000, feed))
   }
 
+  @Test
+  fun escalationExpiresWhenTheUserLeftThroughAnotherApp() {
+    // A Shorts link opened from a chat: BACK returns to the chat, so no non-feed YouTube
+    // screen is ever seen. Opening another link a minute later must not jump to HOME.
+    val engine = BlockDecisionEngine(enabled)
+    assertEquals(back, engine.onDetection(YOUTUBE, 1_000, feed))
+    assertEquals(back, engine.onDetection(YOUTUBE, 61_000, feed))
+    // ...and if that BACK does not leave the feed, the escalation still works.
+    assertEquals(home, engine.onDetection(YOUTUBE, 63_000, feed))
+  }
+
+  @Test
+  fun escalationWindowIsInclusiveAndTunable() {
+    val engine = BlockDecisionEngine(enabled, EngineTuning(escalationWindowMs = 5_000))
+    assertEquals(back, engine.onDetection(INSTAGRAM, 1_000, feed))
+    assertEquals(home, engine.onDetection(INSTAGRAM, 6_000, feed))
+    assertEquals(back, engine.onDetection(INSTAGRAM, 11_001, feed))
+  }
+
   // ---- disabled-per-app rules ----------------------------------------------------------------
 
   @Test

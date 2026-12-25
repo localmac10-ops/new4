@@ -92,7 +92,7 @@ tattva/
 - [ ] Build `modules/ios-shield` (`FamilyControls`, `DeviceActivityMonitor` heartbeat, custom obsidian `ShieldConfiguration`, Lock Screen `WidgetKit`)
   - Status: written, never compiled (needs Xcode). Open items: `modules/ios-shield/README.md`.
 - [ ] Build decoupled Kotlin `modules/android-shield` (Reels/Shorts-only `AccessibilityService` w/ +100/250/500ms retry, DM exclusion, 1-swipe friend-Reel grace, `specialUse` FGS, `WorkManager` heartbeat, `OemFixWizard`, `AppWidget`)
-  - Status: written. Pure engine and storage code compiled and unit-tested; Android-dependent code never compiled (needs the Android SDK). Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
+  - Status: written. 108 Kotlin unit tests pass for the engine and storage code. All Kotlin compiles against Android API 34 with hand-written stubs for Expo, WorkManager and Play services; no real Gradle build yet (needs the Android SDK). Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
 - [ ] Verify 60fps locked performance on a 3–4 GB RAM Tier 0 Android test device and 120fps on a Tier 2 flagship
 
 ### Sprint 4 — QA, 15-Language Localization & Store Submission
@@ -117,7 +117,7 @@ tattva/
 ### 2026-12-25 — Session 2 (Full App Build)
 - **Completed:** Expo SDK 58 workspace in `tattva/`; all 28 onboarding screens; Ledger, Shield, Taper and Vault tabs; paywall gates; encrypted store and `.enc` backup; reminders; Superwall and Mixpanel adapters; `modules/ios-shield` and `modules/android-shield` source; native config plugins; deep links `tattva://swap` and `tattva://shield`.
 - **Verified:** `tsc` clean; 41 Node tests pass; 100% coverage of `core/math`; Android, iOS and web bundles export; `expo prebuild` passes for both platforms in a scratch copy; browser walkthrough S01 to S28, purchase preview, all four tabs and Erase All Data with no console errors.
-- **Not verified:** any Swift or Android-dependent Kotlin compile, any device or simulator run, real purchases, cloud backup, frame rate.
+- **Not verified:** any Swift compile, a real Android Gradle build, any device or simulator run, real purchases, cloud backup, frame rate.
 - **Not built:** 15-language localization (English only), gyroscope foil shader and Lottie milestones for Tier 1 and 2, use of the $0.99 streak-restore SKU.
 - **Decisions:** Blocking starts when onboarding completes, not at S18, so someone who leaves at the paywall is not stuck with blocked apps. S21 shows product facts, not reviews, because there are no real ones yet. Rejected `expo-router`: onboarding order is a typed state machine and the app has four fixed tabs.
 - **Owner inputs needed:** final bundle ID and package name (now `app.tattva.detox`, which also names the App Group and iCloud container), Apple team ID, Superwall and Mixpanel keys, Privacy and Terms URLs, app icon, Google OAuth client for Drive backup.

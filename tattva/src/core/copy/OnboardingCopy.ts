@@ -232,7 +232,7 @@ export const OnboardingDetailCopy = {
   s18AndroidYoutube: "YouTube Shorts",
   s18AndroidTiktok: "TikTok",
   s18AndroidGrace: "Friend-Sent Reel Grace",
-  s18AndroidGraceNote: "A Reel a friend sent you plays once. The first swipe to the next one is blocked.",
+  s18AndroidGraceNote: "The first video plays, so a Reel a friend sent you still opens. The first swipe to the next one is blocked.",
   s18AndroidOemCheck: "Keep Shield alive on this phone",
   s18ShieldSkippedNote: "Shield is off for now. Turn it on anytime in the Shield tab.",
   s19MockTitle: "“Taत्त्व” Would Like to Send You Notifications",

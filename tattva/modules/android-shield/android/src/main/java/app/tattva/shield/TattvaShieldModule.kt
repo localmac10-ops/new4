@@ -57,6 +57,8 @@ class TattvaShieldModule : Module() {
     Name("TattvaShield")
 
     AsyncFunction("getStatus") {
+      val context = context
+      refreshHeartbeat(context)
       status(context)
     }
 
@@ -154,6 +156,31 @@ class TattvaShieldModule : Module() {
   /** Typed as the iOS result so the function keeps a concrete return type; it always throws. */
   private fun unsupported(function: String): Map<String, Any?> = throw UnsupportedOnAndroidException(function)
 
+  /**
+   * Asks the live service to rewrite its heartbeat before the status is read.
+   *
+   * The service's own 5-minute tick runs on `Handler.postDelayed` (uptime clock), which
+   * stands still in deep sleep, and WorkManager is deferred in Doze. After a night on the
+   * nightstand the stored heartbeat can be hours old on a perfectly healthy service, and
+   * JS would show a false "Shield stopped" banner. A dead service does not answer, so
+   * its heartbeat stays stale after the ping times out (2 s).
+   *
+   * Must not run on the main thread: [ShieldHeartbeat.ping] waits for a result that is
+   * delivered on the main looper. Expo runs `AsyncFunction` bodies on its own
+   * `expo.modules.AsyncFunctionQueue` HandlerThread, and `ping` returns false at once if
+   * it ever finds itself on the main looper.
+   */
+  private fun refreshHeartbeat(context: Context) {
+    val rules = ShieldConfigStore(context).read().rules
+    if (!rules.blockingEnabled || !rules.disclosureAccepted) return
+    if (!ShieldServiceState.isServiceEnabled(context)) return
+    val last = HeartbeatStore(context).read()
+    val ageMs = if (last == null) Long.MAX_VALUE else System.currentTimeMillis() - last
+    // Already fresh (the service throttles its own writes to one a minute): nothing to gain.
+    if (ageMs in 0L until HEARTBEAT_FRESH_MS) return
+    ShieldHeartbeat.ping(context)
+  }
+
   private fun authorization(context: Context): String =
     if (ShieldServiceState.isServiceEnabled(context)) "approved" else "not_determined"
 
@@ -167,5 +194,9 @@ class TattvaShieldModule : Module() {
       "lastHeartbeatMs" to HeartbeatStore(context).read()?.toDouble(),
       "prominentDisclosureAccepted" to rules.disclosureAccepted,
     )
+  }
+
+  private companion object {
+    const val HEARTBEAT_FRESH_MS = 60_000L
   }
 }

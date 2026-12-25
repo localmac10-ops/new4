@@ -1,6 +1,7 @@
 package app.tattva.shield.service
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -214,6 +215,7 @@ class TattvaAccessibilityService : AccessibilityService() {
     heartbeatStore.write(System.currentTimeMillis())
   }
 
+  @SuppressLint("UnspecifiedRegisterReceiverFlag")
   private fun registerControlReceiver() {
     if (receiverRegistered) return
     val filter = IntentFilter().apply {
@@ -225,7 +227,6 @@ class TattvaAccessibilityService : AccessibilityService() {
     } else {
       // Before API 33 a runtime receiver cannot be marked not-exported. Both actions are
       // harmless if another app sends them: one re-reads our own file, one refreshes the heartbeat.
-      @Suppress("UnspecifiedRegisterReceiverFlag")
       registerReceiver(controlReceiver, filter)
     }
     receiverRegistered = true

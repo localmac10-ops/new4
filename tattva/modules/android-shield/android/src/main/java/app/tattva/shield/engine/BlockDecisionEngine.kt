@@ -66,6 +66,12 @@ data class EngineTuning(
   val scrollSourceMinHeightOfPager: Double = 0.9,
   val scrollSourceMinWidthOfPager: Double = 0.9,
   val scrollSourceMaxTopOffsetOfPager: Double = 0.05,
+  /**
+   * BACK is escalated to HOME only when the feed is detected again this soon after a block
+   * with no non-feed screen of the app in between. Later than this, the user most likely
+   * left through another app (a link opened from a chat) and came back: start with BACK again.
+   */
+  val escalationWindowMs: Long = 20_000,
 )
 
 /**
@@ -91,8 +97,8 @@ class BlockDecisionEngine(
     var swipeAtMs: Long? = null
     var weakScrollAtMs: Long? = null
 
-    /** A block was issued and no non-feed screen of this app has been seen since. */
-    var awaitingExit = false
+    /** When a block was issued, if no non-feed screen of this app has been seen since. */
+    var awaitingExitSinceMs: Long? = null
 
     fun end() {
       active = false
@@ -116,7 +122,7 @@ class BlockDecisionEngine(
     for ((app, visit) in visits) {
       if (!newRules.isEnabledFor(app)) {
         visit.end()
-        visit.awaitingExit = false
+        visit.awaitingExitSinceMs = null
       }
     }
   }
@@ -188,13 +194,13 @@ class BlockDecisionEngine(
     val visit = visits.getOrPut(app) { Visit() }
     if (!rules.isEnabledFor(app)) {
       visit.end()
-      visit.awaitingExit = false
+      visit.awaitingExitSinceMs = null
       return Decision.None
     }
 
     if (!detection.hasFeedSignature) {
       // A non-feed screen of this app: the previous block (if any) did get the user out.
-      visit.awaitingExit = false
+      visit.awaitingExitSinceMs = null
       if (visit.active && visit.nonFeedSinceMs == null) visit.nonFeedSinceMs = nowMs
       return Decision.None
     }
@@ -240,9 +246,10 @@ class BlockDecisionEngine(
   }
 
   private fun block(visit: Visit, nowMs: Long): Decision {
-    val action = if (visit.awaitingExit) BlockAction.HOME else BlockAction.BACK
+    val backDidNotLeave = visit.awaitingExitSinceMs?.let { nowMs - it in 0..tuning.escalationWindowMs } ?: false
+    val action = if (backDidNotLeave) BlockAction.HOME else BlockAction.BACK
     visit.end()
-    visit.awaitingExit = true
+    visit.awaitingExitSinceMs = nowMs
     lastBlockAtMs = nowMs
     return Decision.Block(action)
   }

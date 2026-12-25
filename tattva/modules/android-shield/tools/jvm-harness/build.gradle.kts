@@ -6,7 +6,9 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 //
 //   gradle -p modules/android-shield/tools/jvm-harness test
 //
-// The same tests also run under the Android Gradle Plugin (`:tattva-android-shield:testDebugUnitTest`).
+// If Maven Central is unreachable, ./run-offline.sh runs the same tests with the jars
+// bundled in the Gradle distribution. Under the Android Gradle Plugin the same tests are
+// the module's `testDebugUnitTest` task.
 plugins {
   kotlin("jvm") version "2.0.21"
 }

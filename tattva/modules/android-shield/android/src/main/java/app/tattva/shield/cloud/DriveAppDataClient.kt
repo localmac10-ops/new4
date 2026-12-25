@@ -2,7 +2,7 @@ package app.tattva.shield.cloud
 
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import org.json.JSONException
 import org.json.JSONObject
@@ -124,7 +124,7 @@ internal class DriveAppDataClient(
   }
 
   private fun open(url: String, method: String, accessToken: String): HttpURLConnection {
-    val connection = URL(url).openConnection() as HttpURLConnection
+    val connection = URI(url).toURL().openConnection() as HttpURLConnection
     connection.requestMethod = method
     connection.connectTimeout = connectTimeoutMs
     connection.readTimeout = readTimeoutMs
