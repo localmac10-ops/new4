@@ -196,3 +196,8 @@ on Realme, POCO, iQOO and recent OnePlus devices.
   code that runs without React Native cannot read the TS registry.
 - **The boot receiver runs in the main process**, so a reboot with the Shield on starts
   the app process (not the UI).
+
+## Test build without the blocker
+
+Google Play Protect blocks a phone from installing an app with an accessibility service when the APK comes from a browser, chat app or file manager. For a test APK that installs that way, set `EXPO_PUBLIC_TATTVA_NO_BLOCKER=1` for both `expo prebuild` and the Gradle build. The service is removed from the manifest and the app says the blocker is not in this copy. Gradle does not notice the changed variable, so add `:app:createBundleReleaseJsAndAssets --rerun` when switching between the two variants. Never set it for a store build.
+

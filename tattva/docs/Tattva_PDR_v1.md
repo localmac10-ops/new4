@@ -51,6 +51,8 @@ Every completed replacement good habit or resisted urge credits real calculated 
   - Hero Delta: **`+$0.55 SAVED`** · **`+30 MIN RECLAIMED`**
   - Direct Contrast Line: **`Saved against the $2,410/yr you were burning on vaping`**
 - **Craving help is free:** the 60-second breathing help is the first button on the Ledger, works after a plan lapses, and is linked from S25 to S28. It logs an `urge_beat` like any other.
+- **Quitlines (nicotine users only):** a link under the urge button and inside the urge help lists public-health quitlines for the US, England, India, Canada and Australia, the device's region first, and opens the dialer. Free with or without a plan. England and Australia charge for the call, so the list never calls them all free. Numbers were checked against official pages on 2026-12-25; recheck before release and after March 2027 (Canada is changing providers).
+- **Sideload test build:** Google Play Protect blocks installing an app with an accessibility service from a browser, chat app or file manager. `EXPO_PUBLIC_TATTVA_NO_BLOCKER=1` builds a test APK without the Reels blocker that installs that way. Store builds always include the blocker.
 - **Nicotine Taper Schedule:** Weekly step-down ceiling `weekAllowance(w) = max(0, round(baselineDailyUnits * (1 - w / targetQuitWeeks)))` across 4, 8, or 12 weeks.
 
 ## 4. "All Hardcoded & Well-Distinguished" Modular Architecture
