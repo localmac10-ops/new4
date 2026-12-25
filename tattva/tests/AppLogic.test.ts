@@ -17,6 +17,7 @@ import {
   localDayKey,
   resetDateMs,
   shouldPromptRating,
+  streakDays,
 } from "../src/shell/AppLogic.ts";
 import { deepLinkTarget } from "../src/shell/DeepLinks.ts";
 
@@ -38,6 +39,17 @@ test("dayNumber and currentTaperWeek are 1-based and survive a clock set backwar
   assert.equal(currentTaperWeek(NOW, NOW + 7 * DAY, 8), 2);
   assert.equal(currentTaperWeek(NOW, NOW + 56 * DAY - 1, 8), 8);
   assert.equal(currentTaperWeek(NOW, NOW + 56 * DAY, 8), "finished");
+});
+
+test("streakDays counts consecutive local days and allows today to be open", () => {
+  assert.equal(streakDays([], NOW, 0), 0);
+  assert.equal(streakDays([NOW, NOW - 1000], NOW, 0), 1);
+  assert.equal(streakDays([NOW, NOW - DAY, NOW - 2 * DAY], NOW, 0), 3);
+  assert.equal(streakDays([NOW - DAY, NOW - 2 * DAY], NOW, 0), 2);
+  assert.equal(streakDays([NOW - 2 * DAY], NOW, 0), 0);
+  assert.equal(streakDays([NOW, NOW - 2 * DAY], NOW, 0), 1);
+  // 20:00 and 17:00 UTC are one UTC day but two days in India (UTC+5:30).
+  assert.equal(streakDays([NOW, NOW - 3 * 3_600_000], NOW, 330), 2);
 });
 
 test("resetDateMs is the taper length from today", () => {

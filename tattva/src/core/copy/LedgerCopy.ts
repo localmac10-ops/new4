@@ -20,7 +20,8 @@ export const ViceLabels = {
 
 export const LedgerHomeCopy = {
   tabTitle: "Ledger",
-  dayStamp: (day: number): string => `Day ${day}`,
+  dayStamp: (day: number, streak: number): string =>
+    streak >= 2 ? `Day ${day} · ${streak}-day streak` : `Day ${day}`,
   burnedLabel: "BURNING",
   reclaimedLabel: "RECLAIMED",
   perYear: "/yr",

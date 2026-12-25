@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
-import { dayNumber } from "../../shell/AppLogic.ts";
+import { dayNumber, streakDays } from "../../shell/AppLogic.ts";
 import { LedgerCopy, LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
 import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
 import {
@@ -65,6 +65,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
     void log(eventType, title, minutes);
   };
 
+  const streak = streakDays(snapshot.events.map((e) => e.timestampMs), now, app.env.utcOffsetMinutes);
   const recent = snapshot.events.slice(-RECENT_RECEIPTS).reverse();
 
   return (
@@ -73,7 +74,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
         <View style={styles.titleRow}>
           <Txt variant="headline">{LedgerHomeCopy.greeting(profile.firstName)}</Txt>
           <Txt variant="caption" color="accentTattva">
-            {LedgerHomeCopy.dayStamp(dayNumber(startedAt, now))}
+            {LedgerHomeCopy.dayStamp(dayNumber(startedAt, now), streak)}
           </Txt>
         </View>
 

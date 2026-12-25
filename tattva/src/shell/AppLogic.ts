@@ -13,6 +13,18 @@ export function dayNumber(startMs: number, nowMs: number): number {
   return Math.max(1, Math.floor((nowMs - startMs) / DAY_MS) + 1);
 }
 
+/** Consecutive local days with at least one reclaim. Today not being logged yet does not break it. */
+export function streakDays(timestampsMs: readonly number[], nowMs: number, utcOffsetMinutes: number): number {
+  const days = new Set(timestampsMs.map((ms) => localDayKey(ms, utcOffsetMinutes)));
+  let cursor = days.has(localDayKey(nowMs, utcOffsetMinutes)) ? nowMs : nowMs - DAY_MS;
+  let streak = 0;
+  while (days.has(localDayKey(cursor, utcOffsetMinutes))) {
+    streak += 1;
+    cursor -= DAY_MS;
+  }
+  return streak;
+}
+
 /** 1-based taper week, or "finished" once every week of the plan has passed. */
 export function currentTaperWeek(
   startedAtMs: number,
