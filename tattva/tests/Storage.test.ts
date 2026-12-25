@@ -11,7 +11,7 @@ import {
   encodeBackup,
 } from "../src/services/storage/BackupCodec.ts";
 import { createMemoryStore } from "../src/services/storage/MemoryStore.ts";
-import { parseSettings, parseSnapshot, SnapshotFormatError } from "../src/services/storage/SnapshotValidation.ts";
+import { parseProfile, parseSettings, parseSnapshot, SnapshotFormatError } from "../src/services/storage/SnapshotValidation.ts";
 import { createSqlStore, migrate, SCHEMA_VERSION, type SqlDriver } from "../src/services/storage/SqlStore.ts";
 import {
   DEFAULT_SETTINGS,
@@ -48,6 +48,7 @@ const snapshot: AppSnapshot = {
     firstName: "Aarav",
     age: 24,
     forkType: "both",
+    nicotineProduct: "vapes",
     primaryViceLabel: "vaping",
     currencyCode: "USD",
     dailyScrollHours: 4,
@@ -183,10 +184,14 @@ test("validation rejects malformed imports and fills defaults for older settings
   assert.throws(() => parseSnapshot("nope"), SnapshotFormatError);
   assert.deepEqual(parseSettings({}), DEFAULT_SETTINGS);
   // The first test build stored a trigger count and a separate cost per use. Both are ignored now.
+  // It knew no products and called all nicotine use vaping.
+  const { nicotineProduct: _product, ...withoutProduct } = snapshot.profile ?? assert.fail();
   const fromFirstBuild = {
     ...snapshot,
-    profile: { ...snapshot.profile, baselineDailyTriggers: 2 },
+    profile: { ...withoutProduct, baselineDailyTriggers: 2 },
     settings: { ...snapshot.settings, taper: { ...snapshot.settings.taper, costPerUnit: 0.6 } },
   };
   assert.deepEqual(parseSnapshot(fromFirstBuild), snapshot);
+  assert.equal(parseProfile({ ...withoutProduct, forkType: "reels" }).nicotineProduct, null);
+  assert.throws(() => parseProfile({ ...snapshot.profile, nicotineProduct: "cigars" }), SnapshotFormatError);
 });

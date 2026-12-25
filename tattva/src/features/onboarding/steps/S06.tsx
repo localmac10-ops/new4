@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { ProductCopy, UseCopy } from "../../../core/copy/LedgerCopy.ts";
 import { OnboardingDetailCopy } from "../../../core/copy/OnboardingCopy.ts";
 import { currencyDefaults } from "../../../core/math/CurrencyDefaults.ts";
 import { MAX_DAILY_USES } from "../../../core/math/LedgerCalculator.ts";
@@ -16,7 +17,7 @@ export function S06({ answers, patch, next, profile, money }: StepProps) {
     <StepScaffold step="S06" onContinue={next}>
       <View style={{ gap: Spacing.sm, marginTop: Spacing.xl }}>
         <Txt color="textSecondary" center>
-          {OnboardingDetailCopy.s06DailyLabel}
+          {UseCopy.dailyQuestion(ProductCopy[profile.nicotineProduct ?? "vapes"].plural)}
         </Txt>
         <Stepper
           testID="s06-daily"

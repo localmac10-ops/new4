@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useApp } from "../../shell/AppContext.tsx";
-import { UseCopy } from "../../core/copy/LedgerCopy.ts";
+import { ProductCopy, UseCopy } from "../../core/copy/LedgerCopy.ts";
 import { MAX_DAILY_USES, usualDailyUses } from "../../core/math/LedgerCalculator.ts";
 import type { BurnProfile } from "../../core/math/types.ts";
 import { PrimaryButton, SecondaryButton } from "../../core/ui/Buttons.tsx";
@@ -21,6 +21,7 @@ export function UseCheckInCard({ profile, days }: UseCheckInCardProps) {
   // Starts at the usual amount: saving without thinking about it credits nothing.
   const [count, setCount] = useState(usualDailyUses(profile));
 
+  const { plural } = ProductCopy[profile.nicotineProduct ?? "vapes"];
   const save = async (unitsUsed: number) => {
     for (const dayKey of days) await app.setTaperLog({ dayKey, unitsUsed });
   };
@@ -28,7 +29,7 @@ export function UseCheckInCard({ profile, days }: UseCheckInCardProps) {
   return (
     <Card>
       <Txt variant="bodyBold" testID="checkin-question">
-        {days.length === 1 ? UseCopy.checkInYesterday : UseCopy.checkInDays(days.length)}
+        {days.length === 1 ? UseCopy.checkInYesterday(plural) : UseCopy.checkInDays(plural, days.length)}
       </Txt>
       <Txt variant="caption" color="textSecondary">
         {UseCopy.checkInNote}

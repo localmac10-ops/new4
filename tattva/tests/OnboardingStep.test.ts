@@ -79,6 +79,7 @@ test("validation gates the steps that need an answer", () => {
   const filled: OnboardingAnswers = {
     ...blank,
     forkType: "both",
+    nicotineProduct: "cigarettes",
     attribution: "tiktok",
     triggerWindows: ["stress"],
     triedWillpower: true,
@@ -87,6 +88,9 @@ test("validation gates the steps that need an answer", () => {
     pledgeSigned: true,
   };
   for (const step of ONBOARDING_STEPS) assert.equal(canContinue(step, filled), true, step);
+  // Nicotine users also say what they use. Reels-only users are never asked.
+  assert.equal(canContinue("S03", { ...filled, nicotineProduct: null }), false);
+  assert.equal(canContinue("S03", { ...blank, forkType: "reels" }), true);
   assert.equal(canContinue("S09", { ...filled, age: 12 }), false);
   assert.equal(canContinue("S06", { ...filled, weeklyCashSpend: 0 }), false);
   assert.equal(canContinue("S05", { ...filled, dailyScrollHours: 0 }), false);
@@ -112,6 +116,15 @@ test("toggles respect the three-habit limit", () => {
   assert.deepEqual(toggleHabit([], "walk_15"), ["walk_15"]);
 });
 
+test("the Ledger names what the user really burns money on", () => {
+  const label = (forkType: "nicotine" | "both", nicotineProduct: "cigarettes" | "vapes" | "pouches") =>
+    buildBurnProfile({ ...initialAnswers("USD"), forkType, nicotineProduct }, "USD", "p1").primaryViceLabel;
+  assert.equal(label("nicotine", "cigarettes"), "smoking");
+  assert.equal(label("nicotine", "vapes"), "vaping");
+  assert.equal(label("nicotine", "pouches"), "nicotine pouches");
+  assert.equal(label("both", "cigarettes"), "smoking & scrolling");
+});
+
 test("builds the burn profile per fork", () => {
   const base: OnboardingAnswers = {
     ...initialAnswers("USD"),
@@ -132,6 +145,10 @@ test("builds the burn profile per fork", () => {
   assert.equal(reels.baselineDailyUnits, 0);
   assert.equal(calculateAnnualCashBurn(reels), 2 * 365 * 15);
   assert.equal(reels.primaryViceLabel, "Reels & Shorts");
+
+  assert.equal(reels.nicotineProduct, null);
+  // Picking a product and then switching to reels-only leaves no trace of it.
+  assert.equal(buildBurnProfile({ ...base, forkType: "reels", nicotineProduct: "pouches" }, "USD", "p1").nicotineProduct, null);
 
   const nicotine = buildBurnProfile({ ...base, forkType: "nicotine", triggerWindows: [] }, "INR", "p1");
   assert.equal(nicotine.dailyScrollHours, 0);

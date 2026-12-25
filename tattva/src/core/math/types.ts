@@ -1,4 +1,5 @@
 export type ForkType = "reels" | "nicotine" | "both";
+export type NicotineProduct = "cigarettes" | "vapes" | "pouches";
 export type ReclaimEventType = "habit_swap" | "urge_beat" | "shield_completed";
 
 export interface BurnProfile {
@@ -6,6 +7,8 @@ export interface BurnProfile {
   readonly firstName: string;
   readonly age: number;
   readonly forkType: ForkType;
+  /** What the user mostly uses. Null exactly when forkType is "reels". */
+  readonly nicotineProduct: NicotineProduct | null;
   readonly primaryViceLabel: string;
   readonly currencyCode: string;
   readonly dailyScrollHours: number;

@@ -27,6 +27,7 @@ const smokerAndReels: BurnProfile = {
   firstName: "Aarav",
   age: 24,
   forkType: "both",
+  nicotineProduct: "vapes",
   primaryViceLabel: "vaping",
   currencyCode: "USD",
   dailyScrollHours: 4,
@@ -44,6 +45,7 @@ test("falls back to focus-value burn for reels-only $0 spend users", () => {
   const reelsOnly: BurnProfile = {
     ...smokerAndReels,
     forkType: "reels",
+    nicotineProduct: null,
     primaryViceLabel: "Reels",
     weeklyCashSpend: 0,
     dailyScrollHours: 2,
@@ -60,6 +62,7 @@ test("calculates lifetime years lost accurately", () => {
 const reelsProfile: BurnProfile = {
   ...smokerAndReels,
   forkType: "reels",
+  nicotineProduct: null,
   primaryViceLabel: "Reels",
   weeklyCashSpend: 0,
   baselineDailyUnits: 0,

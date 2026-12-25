@@ -2,7 +2,6 @@ export const TaperCopy = {
   tabTitle: "Taper",
   setupTitle: "Build your step-down plan",
   setupSubhead: "A weekly ceiling that drops to zero. No cold turkey required.",
-  baselineLabel: "How many times a day do you vape or use a pouch?",
   baselineNote: (formattedCost: string): string => `About ${formattedCost} each. Changing this also updates your Ledger.`,
   weeksLabel: "Quit in",
   weeksOption: (weeks: number): string => `${weeks} weeks`,

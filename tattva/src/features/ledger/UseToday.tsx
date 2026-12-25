@@ -1,5 +1,5 @@
 import { useApp } from "../../shell/AppContext.tsx";
-import { UseCopy } from "../../core/copy/LedgerCopy.ts";
+import { ProductCopy, UseCopy } from "../../core/copy/LedgerCopy.ts";
 import { calculateUnspentCash, usualDailyUses } from "../../core/math/LedgerCalculator.ts";
 import { LinkButton, SecondaryButton } from "../../core/ui/Buttons.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
@@ -8,7 +8,7 @@ import { Txt } from "../../core/ui/Txt.tsx";
 export function UseToday() {
   const { snapshot, clock, money, setTaperLog, removeTaperLog } = useApp();
   const { profile, taperLogs } = snapshot;
-  if (profile === null) return null;
+  if (profile === null || profile.nicotineProduct === null) return null;
 
   const dayKey = clock.todayKey;
   const used = taperLogs.find((l) => l.dayKey === dayKey)?.unitsUsed ?? 0;
@@ -34,7 +34,7 @@ export function UseToday() {
           {unspent > 0 ? UseCopy.paceLine(money(unspent)) : UseCopy.usualReachedLine}
         </Txt>
       )}
-      <SecondaryButton testID="use-log" label={UseCopy.logCta} onPress={() => void setTaperLog({ dayKey, unitsUsed: used + 1 })} />
+      <SecondaryButton testID="use-log" label={ProductCopy[profile.nicotineProduct].logCta} onPress={() => void setTaperLog({ dayKey, unitsUsed: used + 1 })} />
       {used > 0 ? <LinkButton testID="use-undo" label={UseCopy.undoCta} onPress={undo} /> : null}
     </>
   );

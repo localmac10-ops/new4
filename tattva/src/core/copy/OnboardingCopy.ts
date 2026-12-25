@@ -153,11 +153,18 @@ export const OnboardingCopy: Readonly<Record<OnboardingStepId, OnboardingScreenC
   },
 } as const;
 
-/** Choice labels. Ids are stored and sent to analytics; labels are display-only. */
+/** Choice labels. Ids are stored and sent to analytics unless noted; labels are display-only. */
 export const ForkOptions = [
   { id: "reels", label: "Reels & Shorts" },
-  { id: "nicotine", label: "Vaping / Nicotine Pouches" },
+  { id: "nicotine", label: "Smoking, Vaping or Pouches" },
   { id: "both", label: "Both — Full Dopamine Reset" },
+] as const;
+
+/** Asked on S03 under the fork. Stays on the device: it is never sent to analytics. */
+export const ProductOptions = [
+  { id: "cigarettes", label: "Cigarettes" },
+  { id: "vapes", label: "Vapes" },
+  { id: "pouches", label: "Nicotine Pouches" },
 ] as const;
 
 export const AttributionOptions = [
@@ -184,7 +191,7 @@ export const SymptomOptions = [
   { id: "short_focus", label: "Short focus" },
   { id: "cash_guilt", label: "Wasted cash guilt" },
   { id: "poor_sleep", label: "Poor sleep" },
-  { id: "anxiety", label: "Phone/vape anxiety" },
+  { id: "anxiety", label: "Anxious without it" },
 ] as const;
 export type Symptom = (typeof SymptomOptions)[number]["id"];
 
@@ -194,8 +201,8 @@ export const OnboardingDetailCopy = {
   s01SavedFace: (formattedDailyBurn: string): string => `+${formattedDailyBurn} every day you stay free`,
   s01BurnedFace: (formattedAnnualBurn: string): string => `-${formattedAnnualBurn}/yr`,
   s02Stamp: (formattedZero: string): string => `Day 0 · ${formattedZero} Reclaimed · Today`,
+  s03ProductQuestion: "Which one do you use most?",
   s05HoursValue: (hours: number): string => (hours >= 10 ? "10h+" : `${hours}h`),
-  s06DailyLabel: "Times a day",
   s06PerWeek: "Spend per week",
   s08Yes: "Yes — it didn't stick",
   s08No: "Not really",
@@ -215,7 +222,6 @@ export const OnboardingDetailCopy = {
   s13DotGridCaption: "Each dot is a year you have left. Red dots are on course to be scrolled away.",
   s14Equation: (swap: string, formattedUnit: string): string =>
     `${swap} → +${formattedUnit} Saved Against Burned Cash`,
-  s14OneSkipped: "1 Use Skipped",
   s15Picked: (count: number): string => `${count} of 3 chosen`,
   s16ResetDate: (formattedDate: string): string => `Your Taत्त्व Reset Date: ${formattedDate}`,
   s16Day30: (formattedAmount: string): string => `Day 30 · ${formattedAmount} reclaimed`,

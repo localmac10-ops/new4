@@ -1,3 +1,5 @@
+import type { ForkType, NicotineProduct } from "../math/types.ts";
+
 export const LedgerCopy = {
   cardHeader: "Taत्त्व LEDGER",
   savedBadge: (formattedAmount: string): string => `+${formattedAmount} SAVED`,
@@ -10,12 +12,24 @@ export const LedgerCopy = {
   dailyCapReachedNote: "There is no more cash to save today. Minutes and streak still count.",
 } as const;
 
-/** Burn label by fork, used in the contrast line ("…you were burning on {label}"). */
-export const ViceLabels = {
-  reels: "Reels & Shorts",
-  nicotine: "vaping",
-  both: "vaping & scrolling",
-} as const;
+const ProductViceLabels: Readonly<Record<NicotineProduct, string>> = {
+  cigarettes: "smoking",
+  vapes: "vaping",
+  pouches: "nicotine pouches",
+};
+
+/** Burn label used in the contrast line ("…you were burning on {label}"). A null product means reels only. */
+export function viceLabel(fork: ForkType, product: NicotineProduct | null): string {
+  if (product === null) return "Reels & Shorts";
+  return fork === "both" ? `${ProductViceLabels[product]} & scrolling` : ProductViceLabels[product];
+}
+
+/** What one use is called, by product. */
+export const ProductCopy: Readonly<Record<NicotineProduct, { readonly plural: string; readonly logCta: string; readonly oneSkipped: string }>> = {
+  cigarettes: { plural: "cigarettes", logCta: "I Smoked One", oneSkipped: "1 Cigarette Skipped" },
+  vapes: { plural: "vape breaks", logCta: "I Vaped", oneSkipped: "1 Vape Break Skipped" },
+  pouches: { plural: "pouches", logCta: "I Used a Pouch", oneSkipped: "1 Pouch Skipped" },
+};
 
 export const LedgerHomeCopy = {
   tabTitle: "Ledger",
@@ -50,15 +64,15 @@ export const LedgerHomeCopy = {
 
 /** Logging real use, and asking about days with no answer. */
 export const UseCopy = {
-  todayLine: (used: number, usual: number): string => `${used} used today · usually ${usual}`,
+  dailyQuestion: (plural: string): string => `How many ${plural} a day?`,
+  todayLine: (used: number, usual: number): string => `${used} today · usually ${usual}`,
   paceLine: (formattedAmount: string): string => `Stop here and today saves ${formattedAmount}.`,
   usualReachedLine: "That is your usual amount. Today saves nothing.",
   overLine: (formattedAmount: string): string => `Today is costing ${formattedAmount} more than usual.`,
   firstDayLine: "Today is only part of a day, so just your swaps count. Full days start tomorrow.",
-  logCta: "I Used One",
   undoCta: "Undo",
-  checkInYesterday: "How many did you use yesterday?",
-  checkInDays: (days: number): string => `How many a day did you use over the last ${days} days?`,
+  checkInYesterday: (plural: string): string => `How many ${plural} yesterday?`,
+  checkInDays: (plural: string, days: number): string => `How many ${plural} a day over the last ${days} days?`,
   checkInNote: "Only days you answer for count as saved.",
   checkInSave: "Save",
   checkInNone: "None at All",

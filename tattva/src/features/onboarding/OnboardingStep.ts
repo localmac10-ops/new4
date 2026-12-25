@@ -1,5 +1,5 @@
 import { REQUIRED_HABIT_COUNT, type HabitId } from "../../core/copy/HabitCatalog.ts";
-import { ViceLabels } from "../../core/copy/LedgerCopy.ts";
+import { viceLabel } from "../../core/copy/LedgerCopy.ts";
 import type {
   AttributionSource,
   OnboardingStepId,
@@ -8,7 +8,7 @@ import type {
 } from "../../core/copy/OnboardingCopy.ts";
 import { currencyDefaults } from "../../core/math/CurrencyDefaults.ts";
 import { DEFAULT_DAILY_USES } from "../../core/math/LedgerCalculator.ts";
-import type { BurnProfile, ForkType } from "../../core/math/types.ts";
+import type { BurnProfile, ForkType, NicotineProduct } from "../../core/math/types.ts";
 import { DEFAULT_SETTINGS, type FeedRules } from "../../services/storage/StoreTypes.ts";
 
 /** S01..S28 in presentation order. S28 is reached only by leaving the paywall. */
@@ -25,6 +25,7 @@ export const MAX_AGE = 90;
 
 export interface OnboardingAnswers {
   readonly forkType: ForkType | null;
+  readonly nicotineProduct: NicotineProduct | null;
   readonly attribution: AttributionSource | null;
   readonly dailyScrollHours: number;
   readonly weeklyCashSpend: number;
@@ -45,6 +46,7 @@ export interface OnboardingAnswers {
 export function initialAnswers(currencyCode: string): OnboardingAnswers {
   return {
     forkType: null,
+    nicotineProduct: null,
     attribution: null,
     dailyScrollHours: 3,
     weeklyCashSpend: currencyDefaults(currencyCode).defaultWeeklySpend,
@@ -107,7 +109,7 @@ export function paywallExitStep(step: OnboardingStepId): OnboardingStepId | null
 export function canContinue(step: OnboardingStepId, answers: OnboardingAnswers): boolean {
   switch (step) {
     case "S03":
-      return answers.forkType !== null;
+      return answers.forkType === "reels" || (answers.forkType !== null && answers.nicotineProduct !== null);
     case "S04":
       return answers.attribution !== null;
     case "S05":
@@ -155,12 +157,14 @@ export function buildBurnProfile(
   profileId: string,
 ): BurnProfile {
   const fork: ForkType = answers.forkType ?? "both";
+  const nicotineProduct = fork === "reels" ? null : (answers.nicotineProduct ?? "vapes");
   return {
     id: profileId,
     firstName: answers.firstName.trim(),
     age: answers.age,
     forkType: fork,
-    primaryViceLabel: ViceLabels[fork],
+    nicotineProduct,
+    primaryViceLabel: viceLabel(fork, nicotineProduct),
     currencyCode,
     dailyScrollHours: fork === "nicotine" ? 0 : answers.dailyScrollHours,
     weeklyCashSpend: fork === "reels" ? 0 : answers.weeklyCashSpend,

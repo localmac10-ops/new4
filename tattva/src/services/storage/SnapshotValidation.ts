@@ -1,4 +1,4 @@
-import type { BurnProfile, ForkType, ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
+import type { BurnProfile, ForkType, NicotineProduct, ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
@@ -48,16 +48,20 @@ function nullable<T>(v: unknown, parse: (v: unknown, path: string) => T, path: s
 }
 
 const FORKS: readonly ForkType[] = ["reels", "nicotine", "both"];
+const PRODUCTS: readonly NicotineProduct[] = ["cigarettes", "vapes", "pouches"];
 const EVENT_TYPES: readonly ReclaimEventType[] = ["habit_swap", "urge_beat", "shield_completed"];
 const QUIT_WEEKS: readonly (4 | 8 | 12)[] = [4, 8, 12];
 
 export function parseProfile(v: unknown, path = "profile"): BurnProfile {
   const o = obj(v, path);
+  const forkType = oneOf(o.forkType, FORKS, `${path}.forkType`);
   return {
     id: str(o.id, `${path}.id`),
     firstName: str(o.firstName, `${path}.firstName`),
     age: num(o.age, `${path}.age`),
-    forkType: oneOf(o.forkType, FORKS, `${path}.forkType`),
+    forkType,
+    // Profiles from before the product question called all nicotine use vaping.
+    nicotineProduct: forkType === "reels" ? null : oneOf(o.nicotineProduct ?? "vapes", PRODUCTS, `${path}.nicotineProduct`),
     primaryViceLabel: str(o.primaryViceLabel, `${path}.primaryViceLabel`),
     currencyCode: str(o.currencyCode, `${path}.currencyCode`),
     dailyScrollHours: num(o.dailyScrollHours, `${path}.dailyScrollHours`),

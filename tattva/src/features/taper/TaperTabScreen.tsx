@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
 import { currentTaperWeek } from "../../shell/AppLogic.ts";
-import { LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
+import { LedgerHomeCopy, ProductCopy, UseCopy } from "../../core/copy/LedgerCopy.ts";
 import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
 import { TaperCopy } from "../../core/copy/TaperCopy.ts";
 import { calculateSwapCash, MAX_DAILY_USES, usualDailyUses } from "../../core/math/LedgerCalculator.ts";
@@ -43,7 +43,7 @@ export function TaperTabScreen() {
     </Txt>
   );
 
-  if (profile.forkType === "reels") {
+  if (profile.nicotineProduct === null) {
     return (
       <ScrollView contentContainerStyle={styles.body} testID="taper-tab">
         {header}
@@ -78,7 +78,7 @@ export function TaperTabScreen() {
         {header}
         <Txt variant="title">{TaperCopy.setupTitle}</Txt>
         <Txt color="textSecondary">{TaperCopy.setupSubhead}</Txt>
-        <Txt variant="bodyBold">{TaperCopy.baselineLabel}</Txt>
+        <Txt variant="bodyBold">{UseCopy.dailyQuestion(ProductCopy[profile.nicotineProduct].plural)}</Txt>
         <Stepper testID="taper-baseline" value={baseline} step={1} min={1} max={MAX_DAILY_USES} onChange={setBaseline} formatValue={(v) => `${v}`} />
         <Txt variant="caption" color="textSecondary" testID="taper-cost">
           {TaperCopy.baselineNote(money(calculateSwapCash({ ...profile, baselineDailyUnits: baseline }, 0)))}
