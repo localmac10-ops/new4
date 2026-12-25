@@ -65,3 +65,17 @@ export async function cancelAllReminders(): Promise<void> {
   if (!supported) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
+
+/** Passes on `data.url` of every tapped notification, including the one that launched the app. */
+export function onNotificationLink(handle: (url: unknown) => void): () => void {
+  if (!supported) return () => undefined;
+  const launch = Notifications.getLastNotificationResponse();
+  if (launch) {
+    handle(launch.notification.request.content.data?.["url"]);
+    Notifications.clearLastNotificationResponse();
+  }
+  const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    handle(response.notification.request.content.data?.["url"]);
+  });
+  return () => subscription.remove();
+}

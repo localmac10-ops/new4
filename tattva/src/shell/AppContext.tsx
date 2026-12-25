@@ -310,6 +310,11 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         const current = snapshotRef.current;
         const settings = { ...current.settings, onboardingCompletedAtMs: Date.now() };
         await db.saveSettings(settings);
+        if (settings.shieldEnabled) {
+          // A missing permission rejects here; the Shield banner then offers the repair.
+          await ShieldBridge?.setBlockingEnabled(true).catch(() => undefined);
+          await refreshShieldStatus();
+        }
         commit({ ...current, settings });
         analytics.track({ name: "onboarding_completed" });
       },

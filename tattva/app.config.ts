@@ -21,6 +21,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/icon.png",
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
+    // Signing needs the owner's team. Unset is fine for prebuild and Expo config.
+    ...(process.env["APPLE_TEAM_ID"] ? { appleTeamId: process.env["APPLE_TEAM_ID"] } : {}),
     supportsTablet: false,
     entitlements: {
       "com.apple.developer.family-controls": true,
@@ -30,6 +32,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // Without this, animations stay at 60 fps on ProMotion iPhones.
+      CADisableMinimumFrameDurationOnPhone: true,
     },
   },
   android: {
@@ -59,6 +63,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ios: { deploymentTarget: "17.0" },
       },
     ],
+    ["@bacons/apple-targets", { root: "./modules/ios-shield/targets" }],
+    "./modules/android-shield/app.plugin.js",
   ],
   extra: {
     appGroup: APP_GROUP,

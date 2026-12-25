@@ -18,6 +18,8 @@ import { ShieldHealthBanner } from "../features/shield/ShieldHealthBanner.tsx";
 import { ShieldTabScreen } from "../features/shield/ShieldTabScreen.tsx";
 import { TaperTabScreen } from "../features/taper/TaperTabScreen.tsx";
 import { VaultTabScreen } from "../features/vault/VaultTabScreen.tsx";
+import { onNotificationLink } from "../services/notifications/Reminders.ts";
+import { deepLinkTarget } from "./DeepLinks.ts";
 
 const TABS = [
   { id: "ledger", label: LedgerHomeCopy.tabTitle },
@@ -27,25 +29,27 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-/** `tattva://swap` is what the native Shield block screen opens from "Tap to Swap Habit". */
-function isSwapLink(url: string | null): boolean {
-  return url !== null && Linking.parse(url).hostname === "swap";
-}
-
 export function MainTabs() {
   const motion = useMotion();
   const [tab, setTab] = useState<TabId>("ledger");
   const [shieldSwapPending, setShieldSwapPending] = useState(false);
 
   useEffect(() => {
-    const open = (url: string | null) => {
-      if (!isSwapLink(url)) return;
+    const open = (url: unknown) => {
+      const target = deepLinkTarget(url);
+      if (target === "shield") setTab("shield");
+      if (target !== "swap") return;
       setTab("ledger");
       setShieldSwapPending(true);
     };
     void Linking.getInitialURL().then(open).catch(() => undefined);
     const subscription = Linking.addEventListener("url", (event) => open(event.url));
-    return () => subscription.remove();
+    // An iOS Shield extension cannot open the app, so its button posts a notification carrying the link.
+    const stopNotificationLinks = onNotificationLink(open);
+    return () => {
+      subscription.remove();
+      stopNotificationLinks();
+    };
   }, []);
 
   return (

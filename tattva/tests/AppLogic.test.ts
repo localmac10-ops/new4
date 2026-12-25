@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import type { ShieldStatus } from "../src/services/native-bridge/ShieldBridge.ts";
+import {
+  isTriggerWindow,
+  TRIGGER_REMINDER_TIMES,
+  trialReminderAtMs,
+} from "../src/services/notifications/ReminderSchedule.ts";
+import { DEFAULT_SETTINGS } from "../src/services/storage/StoreTypes.ts";
+import {
+  accessMode,
+  currentTaperWeek,
+  dayNumber,
+  HEARTBEAT_STALE_MS,
+  isShieldDegraded,
+  localDayKey,
+  resetDateMs,
+  shouldPromptRating,
+} from "../src/shell/AppLogic.ts";
+import { deepLinkTarget } from "../src/shell/DeepLinks.ts";
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 25, 20, 0);
+
+test("localDayKey uses the local calendar day, not UTC", () => {
+  assert.equal(localDayKey(NOW, 0), "2026-12-25");
+  assert.equal(localDayKey(NOW, 330), "2026-12-26");
+  assert.equal(localDayKey(Date.UTC(2026, 11, 25, 2, 0), -480), "2026-12-24");
+});
+
+test("dayNumber and currentTaperWeek are 1-based and survive a clock set backwards", () => {
+  assert.equal(dayNumber(NOW, NOW), 1);
+  assert.equal(dayNumber(NOW, NOW + DAY), 2);
+  assert.equal(dayNumber(NOW, NOW - 5 * DAY), 1);
+  assert.equal(currentTaperWeek(NOW, NOW - DAY, 8), 1);
+  assert.equal(currentTaperWeek(NOW, NOW + 7 * DAY - 1, 8), 1);
+  assert.equal(currentTaperWeek(NOW, NOW + 7 * DAY, 8), 2);
+  assert.equal(currentTaperWeek(NOW, NOW + 56 * DAY - 1, 8), 8);
+  assert.equal(currentTaperWeek(NOW, NOW + 56 * DAY, 8), "finished");
+});
+
+test("resetDateMs is the taper length from today", () => {
+  assert.equal(resetDateMs(NOW, 8), NOW + 56 * DAY);
+});
+
+test("accessMode: hard paywall for new users, read-only Ledger for lapsed ones", () => {
+  const done = { ...DEFAULT_SETTINGS, onboardingCompletedAtMs: NOW };
+  assert.equal(accessMode(true, DEFAULT_SETTINGS, true), "onboarding");
+  assert.equal(accessMode(true, done, false), "onboarding");
+  assert.equal(accessMode(true, done, true), "active");
+  assert.equal(accessMode(false, done, true), "onboarding");
+  assert.equal(accessMode(false, { ...done, hasEverBeenEntitled: true }, true), "lapsed");
+});
+
+test("rating prompt waits for the third ReclaimEvent and fires once", () => {
+  assert.equal(shouldPromptRating(2, false), false);
+  assert.equal(shouldPromptRating(3, false), true);
+  assert.equal(shouldPromptRating(10, true), false);
+});
+
+test("isShieldDegraded", () => {
+  const healthy: ShieldStatus = {
+    authorization: "approved",
+    blockingActive: true,
+    lastHeartbeatMs: NOW - 60_000,
+    prominentDisclosureAccepted: true,
+  };
+  assert.equal(isShieldDegraded(true, healthy, NOW, "android"), false);
+  assert.equal(isShieldDegraded(false, { ...healthy, blockingActive: false }, NOW, "android"), false);
+  assert.equal(isShieldDegraded(true, { ...healthy, authorization: "denied" }, NOW, "ios"), true);
+  assert.equal(isShieldDegraded(true, { ...healthy, blockingActive: false }, NOW, "ios"), true);
+  const stale = { ...healthy, lastHeartbeatMs: NOW - HEARTBEAT_STALE_MS - 1 };
+  assert.equal(isShieldDegraded(true, stale, NOW, "android"), true);
+  assert.equal(isShieldDegraded(true, { ...healthy, lastHeartbeatMs: null }, NOW, "android"), true);
+  // The iOS monitor extension legitimately beats hours apart.
+  assert.equal(isShieldDegraded(true, stale, NOW, "ios"), false);
+});
+
+test("trial reminder fires 24 hours before the trial ends", () => {
+  assert.equal(trialReminderAtMs(NOW, 3), NOW + 2 * DAY);
+  assert.equal(trialReminderAtMs(NOW, 1), null);
+  assert.equal(trialReminderAtMs(NOW, 0), null);
+});
+
+test("isTriggerWindow accepts only the five known windows", () => {
+  for (const window of Object.keys(TRIGGER_REMINDER_TIMES)) assert.equal(isTriggerWindow(window), true);
+  assert.equal(isTriggerWindow("lunch"), false);
+  assert.equal(isTriggerWindow("toString"), false);
+});
+
+test("deepLinkTarget routes only the two native links", () => {
+  assert.equal(deepLinkTarget("tattva://swap"), "swap");
+  assert.equal(deepLinkTarget("tattva://swap?source=shield"), "swap");
+  assert.equal(deepLinkTarget("tattva://shield?action=repair"), "shield");
+  assert.equal(deepLinkTarget("tattva://vault"), null);
+  assert.equal(deepLinkTarget("tattva://swapper"), null);
+  assert.equal(deepLinkTarget("https://swap"), null);
+  assert.equal(deepLinkTarget(undefined), null);
+});

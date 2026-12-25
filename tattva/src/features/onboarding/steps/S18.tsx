@@ -29,10 +29,9 @@ export function S18({ platform, answers, patch, next }: StepProps) {
   }
 
   const save = () => {
-    void (async () => {
-      if (platform === "android") await ShieldBridge?.setAndroidFeedRules(answers.feedRules);
-      await ShieldBridge?.setBlockingEnabled(true);
-    })().catch(() => undefined);
+    // Rules only. Blocking starts in completeOnboarding: someone who leaves at the paywall
+    // has no Shield tab, so they could not turn it off again.
+    if (platform === "android") void ShieldBridge?.setAndroidFeedRules(answers.feedRules).catch(() => undefined);
     next();
   };
 

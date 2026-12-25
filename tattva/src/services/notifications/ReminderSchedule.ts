@@ -18,5 +18,5 @@ export function trialReminderAtMs(purchasedAtMs: number, trialDays: number): num
 }
 
 export function isTriggerWindow(value: string): value is TriggerWindow {
-  return value in TRIGGER_REMINDER_TIMES;
+  return Object.hasOwn(TRIGGER_REMINDER_TIMES, value);
 }
