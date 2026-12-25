@@ -134,12 +134,11 @@ on Realme, POCO, iQOO and recent OnePlus devices.
 
 ### 3. Behaviour checklist
 
-1. **Real build.** `expo prebuild`, then `./gradlew :app:assembleDebug` and
+1. **Real build (done 2026-12-25).** `expo prebuild`, then `./gradlew :app:assembleDebug` and
    the module's `testDebugUnitTest` task (autolinking names the project after this
-   folder, so expected `:android-shield:testDebugUnitTest`). Confirms the Kotlin against the real
-   Expo, WorkManager and Play services APIs, the manifest merge, and that
-   `androidx.work:work-runtime:2.10.0` and `play-services-auth:21.3.0` resolve
-   (both version pins are unverified).
+   folder: `:android-shield:testDebugUnitTest`). Confirmed the Kotlin against the real
+   Expo, WorkManager and Play services APIs, the manifest merge, and that both
+   `androidx.work:work-runtime:2.10.0` and `play-services-auth:21.3.0` resolve.
 2. **Process isolation.** With blocking on, `:shield` and `:widget` exist and have not
    loaded `libhermes` / `libreactnative` (check `/proc/<pid>/maps`).
 3. **Enabling.** Disclosure, then Accessibility settings opens. The highlight extras

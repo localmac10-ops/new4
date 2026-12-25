@@ -74,7 +74,7 @@ tattva/
 
 ### Sprint 0 — Cross-Platform Foundation & Entitlements
 - [ ] Initialize Expo SDK 58 / RN 0.88 New Arch + Hermes V1 + Reanimated 4 workspace with SPM (iOS) and 16 KB page-size support (Android)
-  - Status: workspace runs; `expo prebuild` passes for both platforms. Open: Expo's iOS template still uses a Podfile (only SuperwallKit comes through SPM), and 16 KB alignment is unchecked until an AAB is built.
+  - Status: workspace runs; `expo prebuild` passes for both platforms. Open: Expo's iOS template still uses a Podfile (only SuperwallKit comes through SPM), and 16 KB alignment is checked for the APK (`zipalign -P 16`) but not for an AAB.
 - [ ] Request Apple `FamilyControls` Distribution entitlement across all 4 iOS targets
 - [x] Build `core/tokens/`, `core/motion/` (`DeviceTierResolver` + `MotionSpecs`), `core/flags/`, and `core/copy/`
 
@@ -92,7 +92,7 @@ tattva/
 - [ ] Build `modules/ios-shield` (`FamilyControls`, `DeviceActivityMonitor` heartbeat, custom obsidian `ShieldConfiguration`, Lock Screen `WidgetKit`)
   - Status: written, never compiled (needs Xcode). Open items: `modules/ios-shield/README.md`.
 - [ ] Build decoupled Kotlin `modules/android-shield` (Reels/Shorts-only `AccessibilityService` w/ +100/250/500ms retry, DM exclusion, 1-swipe friend-Reel grace, `specialUse` FGS, `WorkManager` heartbeat, `OemFixWizard`, `AppWidget`)
-  - Status: written. 108 Kotlin unit tests pass for the engine and storage code. All Kotlin compiles against Android API 34 with hand-written stubs for Expo, WorkManager and Play services; no real Gradle build yet (needs the Android SDK). Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
+  - Status: written. Builds into a release APK with the real Android Gradle plugin (compileSdk 37). 108 Kotlin unit tests pass and lint reports no errors. Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
 - [ ] Verify 60fps locked performance on a 3–4 GB RAM Tier 0 Android test device and 120fps on a Tier 2 flagship
 
 ### Sprint 4 — QA, 15-Language Localization & Store Submission
