@@ -9,11 +9,12 @@ const SUPERWALL_KEYS: Readonly<Record<string, string | undefined>> = {
   android: process.env.EXPO_PUBLIC_SUPERWALL_ANDROID_KEY,
 };
 
-export function createStorePricingPort(): StorePricingPort {
+export function createStorePricingPort(previouslyEntitled: boolean): StorePricingPort {
   const apiKey = SUPERWALL_KEYS[Platform.OS];
   if (apiKey === undefined || apiKey === "") {
     return createUnconfiguredStoreAdapter(
       __DEV__ || process.env.EXPO_PUBLIC_TATTVA_PREVIEW_COMMERCE === "1",
+      previouslyEntitled,
     );
   }
   // Required lazily so the native Superwall module is never touched on web or in keyless builds.

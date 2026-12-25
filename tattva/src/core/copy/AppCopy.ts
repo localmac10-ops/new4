@@ -3,7 +3,6 @@ export const AppCopy = {
   loadFailedTitle: "Taत्त्व could not open your encrypted Ledger.",
   loadFailedBody: "Nothing was changed. Close the app and open it again.",
   loadRetry: "Try Again",
-  linkNotConfigured: "This link is not set up in this build.",
 } as const;
 
 export const ReminderCopy = {
@@ -15,8 +14,8 @@ export const ReminderCopy = {
 } as const;
 
 /**
- * Store-required legal pages. Injected at build time; a link with no URL is
- * shown but does nothing, so set both before a store build.
+ * Store-required legal pages. Injected at build time; a link with no URL opens
+ * the bundled draft (LegalCopy.ts) instead, so set both before a store build.
  */
 export const LegalLinks = {
   privacy: process.env.EXPO_PUBLIC_TATTVA_PRIVACY_URL,

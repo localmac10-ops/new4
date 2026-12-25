@@ -22,6 +22,9 @@ export const LedgerHomeCopy = {
   tabTitle: "Ledger",
   dayStamp: (day: number, streak: number): string =>
     streak >= 2 ? `Day ${day} · ${streak}-day streak` : `Day ${day}`,
+  streakBrokenTitle: (days: number): string => `Your ${days}-day streak broke yesterday`,
+  streakBrokenBody: "Buy back the one day you missed. This is a one-time payment. It adds no cash or minutes to your Ledger.",
+  streakRestoreCta: (localizedPrice: string): string => `Restore Streak · ${localizedPrice}`,
   burnedLabel: "BURNING",
   reclaimedLabel: "RECLAIMED",
   perYear: "/yr",

@@ -10,6 +10,8 @@ export const StoreSkus = {
   streakRestore: "tattva_restore_099",
 } as const;
 export type SkuKey = keyof typeof StoreSkus;
+/** Products that unlock the app. The streak restore is a one-off and must never do that. */
+export type PlanSkuKey = Exclude<SkuKey, "streakRestore">;
 
 export const Placements = {
   onboardingComplete: "onboarding_complete",

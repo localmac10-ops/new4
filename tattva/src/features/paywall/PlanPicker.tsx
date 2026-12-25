@@ -1,15 +1,15 @@
-import { Linking, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { LegalLinks } from "../../core/copy/AppCopy.ts";
 import { PaywallCopy, type SelectedPlan } from "../../core/copy/PaywallCopy.ts";
 import { Spacing } from "../../core/tokens/Spacing.ts";
 import { ChoiceRow, LinkButton } from "../../core/ui/Buttons.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
-import type { ProductCatalog, SkuKey, StoreProduct } from "../../services/commerce/StorePricingPort.ts";
+import { LegalLinkButtons } from "./LegalLinkButtons.tsx";
+import type { PlanSkuKey, ProductCatalog, StoreProduct } from "../../services/commerce/StorePricingPort.ts";
 
 export const PLAN_ORDER: readonly SelectedPlan[] = ["annual", "monthly", "lifetime"];
 
-export function planSku(plan: SelectedPlan): SkuKey {
+export function planSku(plan: SelectedPlan): PlanSkuKey {
   switch (plan) {
     case "annual":
       return "annualTrial";
@@ -63,17 +63,12 @@ export function PlanPicker({ catalog, selected, onSelect }: PlanPickerProps) {
   );
 }
 
-function openLink(url: string | undefined): void {
-  if (url !== undefined && url !== "") void Linking.openURL(url).catch(() => undefined);
-}
-
 /** Restore, Privacy and Terms: required on every purchase surface. */
 export function PaywallLegalRow({ onRestore }: { readonly onRestore: () => void }) {
   return (
     <View style={styles.legal}>
       <LinkButton testID="paywall-restore" label={PaywallCopy.restoreLabel} onPress={onRestore} />
-      <LinkButton label={PaywallCopy.privacyLabel} onPress={() => openLink(LegalLinks.privacy)} />
-      <LinkButton label={PaywallCopy.termsLabel} onPress={() => openLink(LegalLinks.terms)} />
+      <LegalLinkButtons />
     </View>
   );
 }

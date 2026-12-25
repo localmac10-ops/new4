@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useApp } from "../../shell/AppContext.tsx";
-import { dayNumber, streakDays } from "../../shell/AppLogic.ts";
+import { dayNumber, streakDays, streakRestoreOffer } from "../../shell/AppLogic.ts";
 import { LedgerCopy, LedgerHomeCopy } from "../../core/copy/LedgerCopy.ts";
 import { PaywallCopy } from "../../core/copy/PaywallCopy.ts";
 import {
@@ -21,6 +21,7 @@ import { useGate } from "../paywall/PaywallGate.tsx";
 import { useShareReceipt } from "../vault/ShareReceiptExporter.tsx";
 import { BurnedVsSavedCard } from "./BurnedVsSavedCard.tsx";
 import { ReclaimReceiptModal } from "./ReclaimReceiptModal.tsx";
+import { StreakRestoreCard } from "./StreakRestoreCard.tsx";
 import { UrgePanicModal } from "./UrgePanicModal.tsx";
 
 const RECENT_RECEIPTS = 5;
@@ -65,7 +66,10 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
     void log(eventType, title, minutes);
   };
 
-  const streak = streakDays(snapshot.events.map((e) => e.timestampMs), now, app.env.utcOffsetMinutes);
+  const loggedAt = snapshot.events.map((e) => e.timestampMs);
+  const { restoredDays } = snapshot.settings;
+  const streak = streakDays(loggedAt, now, env.utcOffsetMinutes, restoredDays);
+  const restoreOffer = app.mode === "active" ? streakRestoreOffer(loggedAt, now, env.utcOffsetMinutes, restoredDays) : null;
   const recent = snapshot.events.slice(-RECENT_RECEIPTS).reverse();
 
   return (
@@ -84,6 +88,8 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
             <PrimaryButton label={PaywallCopy.lapsedCta} onPress={() => gate.allow("lapsedWinback")} />
           </Card>
         ) : null}
+
+        {restoreOffer === null ? null : <StreakRestoreCard offer={restoreOffer} />}
 
         <BurnedVsSavedCard
           testID="ledger-card"

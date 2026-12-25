@@ -20,7 +20,7 @@ import {
   FALLBACK_CATALOG,
   type ProductCatalog,
   type PurchaseOutcome,
-  type SkuKey,
+  type PlanSkuKey,
   type StorePricingPort,
 } from "../services/commerce/StorePricingPort.ts";
 import {
@@ -74,7 +74,9 @@ export interface AppContextValue {
   setTaperLog(entry: TaperLogEntry): Promise<void>;
   importSnapshot(snapshot: AppSnapshot): Promise<void>;
   eraseEverything(): Promise<void>;
-  purchase(sku: SkuKey): Promise<PurchaseOutcome>;
+  purchase(sku: PlanSkuKey): Promise<PurchaseOutcome>;
+  /** Buys back one missed day of the streak. Never changes the entitlement. */
+  restoreStreak(missedDay: string): Promise<PurchaseOutcome>;
   restorePurchases(): Promise<boolean>;
   /** Re-reads the entitlement from the store without showing any store UI. */
   refreshEntitlement(): Promise<boolean>;
@@ -135,7 +137,7 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
     (async () => {
       const store = await openStore();
       const initial = await store.load();
-      const commerce = createStorePricingPort();
+      const commerce = createStorePricingPort(initial.settings.hasEverBeenEntitled);
       const analytics = createAnalyticsTracker();
       const isEntitled = await commerce.isEntitled().catch(() => false);
       let settings = initial.settings;
@@ -366,6 +368,19 @@ export function AppProvider({ children, renderLoading, renderLoadError }: AppPro
         if (outcome.type === "purchased") {
           await markEntitled();
           await scheduleTrialEndingReminder(Date.now(), catalog[sku].trialDays).catch(() => undefined);
+        }
+        return outcome;
+      },
+
+      async restoreStreak(missedDay) {
+        const outcome = await commerce.purchase("streakRestore");
+        analytics.track({ name: "purchase_result", sku: "streakRestore", outcome: outcome.type });
+        // Nothing listens for a pending payment to clear later, so honour it now rather than charge for nothing.
+        if (outcome.type === "purchased" || outcome.type === "pending") {
+          const current = snapshotRef.current;
+          const settings = { ...current.settings, restoredDays: [...current.settings.restoredDays, missedDay] };
+          await db.saveSettings(settings);
+          commit({ ...current, settings });
         }
         return outcome;
       },

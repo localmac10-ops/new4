@@ -9,7 +9,7 @@ import type { ReclaimEvent } from "../../core/math/types.ts";
 import { Spacing } from "../../core/tokens/Spacing.ts";
 import { ProgressBar } from "../../core/ui/Controls.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
-import type { SkuKey } from "../../services/commerce/StorePricingPort.ts";
+import type { PlanSkuKey } from "../../services/commerce/StorePricingPort.ts";
 import { ShieldBridge } from "../../services/native-bridge/ShieldBridge.ts";
 import {
   buildBurnProfile,
@@ -154,7 +154,7 @@ export function OnboardingNavigator() {
       catalog: app.catalog,
       busy,
       message,
-      buy: (sku: SkuKey) =>
+      buy: (sku: PlanSkuKey) =>
         void run(async () => {
           const outcome = await app.purchase(sku);
           switch (outcome.type) {

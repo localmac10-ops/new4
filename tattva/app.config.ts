@@ -38,6 +38,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: ANDROID_PACKAGE,
+    // Google's automatic backup would upload the database without its key. The Vault has encrypted backup.
+    allowBackup: false,
     adaptiveIcon: {
       backgroundColor: "#0A0A0C",
       foregroundImage: "./assets/android-icon-foreground.png",
@@ -51,6 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   plugins: [
+    ["expo-splash-screen", { backgroundColor: "#0A0A0C", image: "./assets/splash-icon.png", imageWidth: 180 }],
     "expo-secure-store",
     ["expo-sqlite", { useSQLCipher: true }],
     "expo-localization",

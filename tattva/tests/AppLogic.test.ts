@@ -18,6 +18,7 @@ import {
   resetDateMs,
   shouldPromptRating,
   streakDays,
+  streakRestoreOffer,
 } from "../src/shell/AppLogic.ts";
 import { deepLinkTarget } from "../src/shell/DeepLinks.ts";
 
@@ -50,6 +51,26 @@ test("streakDays counts consecutive local days and allows today to be open", () 
   assert.equal(streakDays([NOW, NOW - 2 * DAY], NOW, 0), 1);
   // 20:00 and 17:00 UTC are one UTC day but two days in India (UTC+5:30).
   assert.equal(streakDays([NOW, NOW - 3 * 3_600_000], NOW, 330), 2);
+});
+
+test("a restored day bridges the streak", () => {
+  const logs = [NOW - 2 * DAY, NOW - 3 * DAY, NOW - 4 * DAY];
+  assert.equal(streakDays(logs, NOW, 0), 0);
+  assert.equal(streakDays(logs, NOW, 0, ["2026-12-24"]), 4);
+});
+
+test("streakRestoreOffer sells back yesterday only, once, for a streak of three or more", () => {
+  const logs = [NOW - 2 * DAY, NOW - 3 * DAY, NOW - 4 * DAY];
+  const offer = { missedDay: "2026-12-24", brokenStreak: 3 };
+  assert.deepEqual(streakRestoreOffer(logs, NOW, 0, []), offer);
+  assert.deepEqual(streakRestoreOffer([...logs, NOW], NOW, 0, []), offer);
+  assert.equal(streakRestoreOffer(logs, NOW, 0, ["2026-12-24"]), null);
+  assert.equal(streakRestoreOffer([...logs, NOW - DAY], NOW, 0, []), null);
+  assert.equal(streakRestoreOffer(logs.slice(0, 2), NOW, 0, []), null);
+  assert.equal(streakRestoreOffer(logs, NOW + DAY, 0, []), null);
+  // The day before yesterday was itself bought back: no second purchase in a row.
+  assert.equal(streakRestoreOffer(logs, NOW + DAY, 0, ["2026-12-24"]), null);
+  assert.equal(streakRestoreOffer([], NOW, 0, []), null);
 });
 
 test("resetDateMs is the taper length from today", () => {

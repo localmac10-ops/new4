@@ -2,7 +2,7 @@ import type { Platform } from "react-native";
 
 import type { BurnProfile, ReclaimEvent } from "../../core/math/types.ts";
 import type { AnalyticsTracker } from "../../services/analytics/MixpanelTracker.ts";
-import type { ProductCatalog, SkuKey } from "../../services/commerce/StorePricingPort.ts";
+import type { ProductCatalog, PlanSkuKey } from "../../services/commerce/StorePricingPort.ts";
 import type { OnboardingAnswers } from "./OnboardingStep.ts";
 
 export interface PaywallController {
@@ -10,7 +10,7 @@ export interface PaywallController {
   readonly busy: boolean;
   /** Result of the last purchase or restore attempt, already worded for the user. */
   readonly message: string | null;
-  buy(sku: SkuKey): void;
+  buy(sku: PlanSkuKey): void;
   restore(): void;
 }
 

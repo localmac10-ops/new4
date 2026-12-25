@@ -13,6 +13,7 @@ import { ChoiceRow, PrimaryButton, SecondaryButton } from "../../core/ui/Buttons
 import { Sheet } from "../../core/ui/Surfaces.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
 import { openManageSubscriptions } from "../../services/commerce/SubscriptionLinks.ts";
+import { LegalLinkButtons } from "../paywall/LegalLinkButtons.tsx";
 import { useGate } from "../paywall/PaywallGate.tsx";
 import { BackupManager } from "./BackupManager.tsx";
 import { useShareReceipt } from "./ShareReceiptExporter.tsx";
@@ -125,6 +126,9 @@ export function VaultTabScreen() {
         </Txt>
 
         <Txt variant="title">{VaultCopy.privacyHeader}</Txt>
+        <View style={styles.legal}>
+          <LegalLinkButtons />
+        </View>
         <PrimaryButton testID="vault-erase" label={VaultCopy.eraseCta} tone="accentBurned" onPress={() => setEraseOpen(true)} />
         {message === null ? null : (
           <Txt color="accentTattva" testID="vault-message">
@@ -151,4 +155,5 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { padding: Spacing.xxl, gap: Spacing.lg },
   stack: { gap: Spacing.md },
+  legal: { flexDirection: "row", gap: Spacing.xl },
 });

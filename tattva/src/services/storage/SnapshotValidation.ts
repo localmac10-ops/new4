@@ -137,6 +137,10 @@ export function parseSettings(v: unknown, path = "settings"): AppSettings {
     ratingPromptShown:
       o.ratingPromptShown === undefined ? d.ratingPromptShown : bool(o.ratingPromptShown, `${path}.ratingPromptShown`),
     lastCloudBackupMs: nullable(o.lastCloudBackupMs, num, `${path}.lastCloudBackupMs`),
+    restoredDays:
+      o.restoredDays === undefined
+        ? d.restoredDays
+        : arr(o.restoredDays, `${path}.restoredDays`).map((day, i) => str(day, `${path}.restoredDays[${i}]`)),
   };
 }
 

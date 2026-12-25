@@ -37,6 +37,8 @@ export interface AppSettings {
   readonly taper: TaperSettings | null;
   readonly ratingPromptShown: boolean;
   readonly lastCloudBackupMs: number | null;
+  /** Missed local days (YYYY-MM-DD) the user bought back for their streak. */
+  readonly restoredDays: readonly string[];
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   taper: null,
   ratingPromptShown: false,
   lastCloudBackupMs: null,
+  restoredDays: [],
 };
 
 export interface AppSnapshot {

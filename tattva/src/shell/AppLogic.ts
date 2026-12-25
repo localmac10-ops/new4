@@ -14,8 +14,13 @@ export function dayNumber(startMs: number, nowMs: number): number {
 }
 
 /** Consecutive local days with at least one reclaim. Today not being logged yet does not break it. */
-export function streakDays(timestampsMs: readonly number[], nowMs: number, utcOffsetMinutes: number): number {
-  const days = new Set(timestampsMs.map((ms) => localDayKey(ms, utcOffsetMinutes)));
+export function streakDays(
+  timestampsMs: readonly number[],
+  nowMs: number,
+  utcOffsetMinutes: number,
+  restoredDays: readonly string[] = [],
+): number {
+  const days = new Set([...timestampsMs.map((ms) => localDayKey(ms, utcOffsetMinutes)), ...restoredDays]);
   let cursor = days.has(localDayKey(nowMs, utcOffsetMinutes)) ? nowMs : nowMs - DAY_MS;
   let streak = 0;
   while (days.has(localDayKey(cursor, utcOffsetMinutes))) {
@@ -23,6 +28,33 @@ export function streakDays(timestampsMs: readonly number[], nowMs: number, utcOf
     cursor -= DAY_MS;
   }
   return streak;
+}
+
+/** Shorter streaks are quicker to rebuild than to buy back. */
+export const MIN_RESTORABLE_STREAK = 3;
+
+export interface StreakRestoreOffer {
+  readonly missedDay: string;
+  readonly brokenStreak: number;
+}
+
+/**
+ * A streak can be bought back only when yesterday alone was missed. The day
+ * before must have a real reclaim, so nobody can keep a streak alive by paying daily.
+ */
+export function streakRestoreOffer(
+  timestampsMs: readonly number[],
+  nowMs: number,
+  utcOffsetMinutes: number,
+  restoredDays: readonly string[],
+): StreakRestoreOffer | null {
+  const logged = new Set(timestampsMs.map((ms) => localDayKey(ms, utcOffsetMinutes)));
+  const missedDay = localDayKey(nowMs - DAY_MS, utcOffsetMinutes);
+  const dayBefore = nowMs - 2 * DAY_MS;
+  if (logged.has(missedDay) || restoredDays.includes(missedDay)) return null;
+  if (!logged.has(localDayKey(dayBefore, utcOffsetMinutes))) return null;
+  const brokenStreak = streakDays(timestampsMs, dayBefore, utcOffsetMinutes, restoredDays);
+  return brokenStreak >= MIN_RESTORABLE_STREAK ? { missedDay, brokenStreak } : null;
 }
 
 /** 1-based taper week, or "finished" once every week of the plan has passed. */
