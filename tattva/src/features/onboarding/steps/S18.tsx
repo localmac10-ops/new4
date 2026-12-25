@@ -5,7 +5,7 @@ import { OnboardingDetailCopy } from "../../../core/copy/OnboardingCopy.ts";
 import { Spacing } from "../../../core/tokens/Spacing.ts";
 import { PrimaryButton, SecondaryButton } from "../../../core/ui/Buttons.tsx";
 import { Txt } from "../../../core/ui/Txt.tsx";
-import { ShieldBridge, type IosSelectionSummary } from "../../../services/native-bridge/ShieldBridge.ts";
+import { BLOCKER_IN_BUILD, ShieldBridge, type IosSelectionSummary } from "../../../services/native-bridge/ShieldBridge.ts";
 import { OemFixWizard } from "../../shield/OemFixWizard.tsx";
 import { ToggleRow } from "../components/Visuals.tsx";
 import { StepScaffold } from "../components/StepScaffold.tsx";
@@ -23,7 +23,9 @@ export function S18({ platform, answers, patch, next }: StepProps) {
   if (answers.shieldChoice === "skipped") {
     return (
       <StepScaffold step="S18" footer={<PrimaryButton testID="step-continue" label={OnboardingDetailCopy.s17IosMockContinue} onPress={next} />}>
-        <Txt color="textSecondary">{OnboardingDetailCopy.s18ShieldSkippedNote}</Txt>
+        <Txt color="textSecondary">
+          {BLOCKER_IN_BUILD ? OnboardingDetailCopy.s18ShieldSkippedNote : OnboardingDetailCopy.noBlockerNote}
+        </Txt>
       </StepScaffold>
     );
   }

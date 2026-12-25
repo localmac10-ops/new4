@@ -246,6 +246,8 @@ export const OnboardingDetailCopy = {
   s18AndroidGraceNote: "The first video plays, so a Reel a friend sent you still opens. The first swipe to the next one is blocked.",
   s18AndroidOemCheck: "Keep Shield alive on this phone",
   s18ShieldSkippedNote: "Shield is off for now. Turn it on anytime in the Shield tab.",
+  /** Sideload test build only. */
+  noBlockerNote: "This test copy has no feed blocker, so your phone can install it. Everything else works.",
   s19MockTitle: "“Taत्त्व” Would Like to Send You Notifications",
   s19MockAllow: "Allow",
   s19MockDeny: "Don't Allow",

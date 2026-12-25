@@ -51,6 +51,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
       "android.permission.RECEIVE_BOOT_COMPLETED",
     ],
+    // Added by the Expo template and libraries. The app uses none of them.
+    blockedPermissions: [
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
   },
   plugins: [
     ["expo-splash-screen", { backgroundColor: "#0A0A0C", image: "./assets/splash-icon.png", imageWidth: 180 }],

@@ -70,8 +70,14 @@ export interface ShieldNativeModule {
 
 const native = requireOptionalNativeModule<ShieldNativeModule>("TattvaShield");
 
-/** Null where the native module is not linked (web preview, unit tests). */
-export const ShieldBridge: ShieldNativeModule | null = native;
+/**
+ * False only in the sideload test build (EXPO_PUBLIC_TATTVA_NO_BLOCKER=1). It ships without the
+ * accessibility service, because Play Protect refuses to sideload an app that declares one.
+ */
+export const BLOCKER_IN_BUILD = process.env.EXPO_PUBLIC_TATTVA_NO_BLOCKER !== "1";
+
+/** Null where the native module is not linked (web preview, unit tests) or the build has no blocker. */
+export const ShieldBridge: ShieldNativeModule | null = BLOCKER_IN_BUILD ? native : null;
 
 export const SHIELD_UNAVAILABLE_STATUS: ShieldStatus = {
   authorization: "not_determined",

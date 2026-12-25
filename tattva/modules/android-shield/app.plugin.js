@@ -19,11 +19,20 @@
  * (its Room database and InputMerger) still ships such rules. Without this the
  * release build crashes at launch with NoSuchMethodException on WorkDatabase_Impl.
  *
+ * With `EXPO_PUBLIC_TATTVA_NO_BLOCKER=1` it also removes the accessibility service, for a test
+ * build that can be installed from a phone's Downloads folder. Play Protect blocks that install
+ * for any app that declares one.
+ *
  * The edit is anchored on `super.onCreate()` / `super.onConfigurationChanged(...)`
  * and is idempotent. If an anchor is missing (a future template change) the
  * prebuild fails loudly instead of silently shipping React Native in `:shield`.
  */
-const { withGradleProperties, withMainApplication, createRunOncePlugin } = require('expo/config-plugins');
+const {
+  withAndroidManifest,
+  withGradleProperties,
+  withMainApplication,
+  createRunOncePlugin,
+} = require('expo/config-plugins');
 
 const TAG = 'tattva-android-shield';
 const GUARD_CALL = 'app.tattva.shield.ShieldProcess.isAuxiliaryProcess()';
@@ -55,6 +64,19 @@ function addAuxiliaryProcessGuards(source, language) {
   return result;
 }
 
+const ACCESSIBILITY_SERVICE = 'app.tattva.shield.service.TattvaAccessibilityService';
+
+/** Adds or takes away the manifest line that removes the library's accessibility service. */
+function setAccessibilityServiceRemoved(manifest, removed) {
+  const application = manifest.application[0];
+  const others = (application.service ?? []).filter((s) => s.$['android:name'] !== ACCESSIBILITY_SERVICE);
+  if (removed) {
+    manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+    others.push({ $: { 'android:name': ACCESSIBILITY_SERVICE, 'tools:node': 'remove' } });
+  }
+  application.service = others;
+}
+
 const R8_KEEP_RULES = 'android.r8.strictFullModeForKeepRules';
 
 const withTattvaAndroidShield = (config) => {
@@ -62,7 +84,11 @@ const withTattvaAndroidShield = (config) => {
     mod.modResults.contents = addAuxiliaryProcessGuards(mod.modResults.contents, mod.modResults.language);
     return mod;
   });
-  return withGradleProperties(guarded, (mod) => {
+  const manifested = withAndroidManifest(guarded, (mod) => {
+    setAccessibilityServiceRemoved(mod.modResults.manifest, process.env.EXPO_PUBLIC_TATTVA_NO_BLOCKER === '1');
+    return mod;
+  });
+  return withGradleProperties(manifested, (mod) => {
     mod.modResults = mod.modResults.filter((item) => item.type !== 'property' || item.key !== R8_KEEP_RULES);
     mod.modResults.push({ type: 'property', key: R8_KEEP_RULES, value: 'false' });
     return mod;

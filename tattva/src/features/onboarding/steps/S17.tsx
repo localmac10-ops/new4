@@ -3,7 +3,7 @@ import { useState } from "react";
 import { OnboardingDetailCopy } from "../../../core/copy/OnboardingCopy.ts";
 import { LinkButton } from "../../../core/ui/Buttons.tsx";
 import { Txt } from "../../../core/ui/Txt.tsx";
-import { ShieldBridge } from "../../../services/native-bridge/ShieldBridge.ts";
+import { BLOCKER_IN_BUILD, ShieldBridge } from "../../../services/native-bridge/ShieldBridge.ts";
 import { ProminentDisclosureDialog } from "../../shield/ProminentDisclosureDialog.tsx";
 import { PermissionMock } from "../components/PermissionMock.tsx";
 import { StepScaffold } from "../components/StepScaffold.tsx";
@@ -23,6 +23,10 @@ export function S17({ platform, patch, next, analytics }: StepProps) {
     analytics.track({ name: "shield_permission", result: shieldChoice });
     next();
   };
+
+  if (platform === "android" && !BLOCKER_IN_BUILD) {
+    return <StepScaffold step="S17" subhead={OnboardingDetailCopy.noBlockerNote} onContinue={() => finish("skipped")} />;
+  }
 
   if (platform === "android") {
     return (
