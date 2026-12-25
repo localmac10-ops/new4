@@ -73,7 +73,7 @@ export const UseCopy = {
   undoCta: "Undo",
   checkInYesterday: (plural: string): string => `How many ${plural} yesterday?`,
   checkInDays: (plural: string, days: number): string => `How many ${plural} a day over the last ${days} days?`,
-  checkInNote: "Only days you answer for count as saved.",
+  checkInNote: "A day without an answer counts only your swaps.",
   checkInSave: "Save",
   checkInNone: "None at All",
 } as const;
