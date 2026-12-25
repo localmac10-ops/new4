@@ -4,10 +4,11 @@ Local Expo module (Android only) that provides the four native modules the app c
 through `src/services/native-bridge/`: `TattvaShield`, `TattvaDevice`, `TattvaWidget`
 and `TattvaCloudBackup`.
 
-**Status.** The detection engine is unit-tested on the JVM. The rest of the Kotlin has
-been compile-checked against the real Android API 34 classes and hand-written stubs for
-Expo, WorkManager and Play services. **Nothing here has run on a device or an emulator,
-and it has never been built by the Android Gradle Plugin.** The list under
+**Status.** Builds with the Android Gradle Plugin, and the detection engine is unit-tested.
+On an Android 11 emulator the service binds, runs in `:shield`, and passes four cases against a
+stand-in app that uses Instagram's package name: the first video plays, the next swipe blocks
+(matched by resource ID and by structure alone), and a chat scrolls freely. **It has not run on a
+real phone or against the real Instagram, YouTube or TikTok apps.** The list under
 [Validate on a real device](#validate-on-a-real-device) is the work still owed.
 
 ## What each piece is

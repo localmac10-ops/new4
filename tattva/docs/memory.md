@@ -81,7 +81,7 @@ tattva/
 ### Sprint 1 — Core Math, Encrypted Storage & Zero-PII Sync
 - [x] Implement `LedgerCalculator.ts` and `TaperPlanner.ts` with 100% unit test coverage
 - [ ] Implement encrypted SQLite (`SQLite3MultipleCiphers` + Keychain/Keystore) + iOS CloudKit + Android Drive `appDataFolder` + `.enc` export
-  - Status: written and tested on Node SQLite, including `.enc` round-trip and tamper rejection. Uses SQLCipher through `expo-sqlite`, because no maintained React Native library ships SQLite3MultipleCiphers. On-device encryption, CloudKit and Drive are untested.
+  - Status: written and tested on Node SQLite, including `.enc` round-trip and tamper rejection. Uses SQLCipher through `expo-sqlite`, because no maintained React Native library ships SQLite3MultipleCiphers. On an Android 11 emulator the database reopens after a force-stop. CloudKit, Drive and `.enc` export on a device are untested.
 
 ### Sprint 2 — Hardcoded 28-Screen Onboarding & Isolated Commerce
 - [x] Implement compile-time `OnboardingStep.S01..S28` TSX screens (forking, permission priming, Android Prominent Disclosure, S22 10s live swap, S24 hold-to-sign pact)
@@ -92,7 +92,7 @@ tattva/
 - [ ] Build `modules/ios-shield` (`FamilyControls`, `DeviceActivityMonitor` heartbeat, custom obsidian `ShieldConfiguration`, Lock Screen `WidgetKit`)
   - Status: written, never compiled (needs Xcode). Open items: `modules/ios-shield/README.md`.
 - [ ] Build decoupled Kotlin `modules/android-shield` (Reels/Shorts-only `AccessibilityService` w/ +100/250/500ms retry, DM exclusion, 1-swipe friend-Reel grace, `specialUse` FGS, `WorkManager` heartbeat, `OemFixWizard`, `AppWidget`)
-  - Status: written. Builds into a release APK with the real Android Gradle plugin (compileSdk 37). 108 Kotlin unit tests pass and lint reports no errors. Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
+  - Status: written. Builds into a release APK with the real Android Gradle plugin (compileSdk 37). 108 Kotlin unit tests pass and lint reports no errors. On an emulator it blocks a stand-in Reels feed and leaves a chat alone. Not run on a real phone. Instagram, YouTube and TikTok view IDs and OEM settings screens are recalled, not verified. Open items: `modules/android-shield/README.md`.
 - [ ] Verify 60fps locked performance on a 3–4 GB RAM Tier 0 Android test device and 120fps on a Tier 2 flagship
 
 ### Sprint 4 — QA, 15-Language Localization & Store Submission
@@ -122,3 +122,12 @@ tattva/
 - **Decisions:** Blocking starts when onboarding completes, not at S18, so someone who leaves at the paywall is not stuck with blocked apps. S21 shows product facts, not reviews, because there are no real ones yet. Rejected `expo-router`: onboarding order is a typed state machine and the app has four fixed tabs.
 - **Owner inputs needed:** final bundle ID and package name (now `app.tattva.detox`, which also names the App Group and iCloud container), Apple team ID, Superwall and Mixpanel keys, Privacy and Terms URLs, app icon, Google OAuth client for Drive backup.
 - **Next Exact Task:** Build both native apps on a machine with Xcode and the Android SDK, fix compile errors, then run the on-device lists in both module READMEs.
+
+### 2026-12-25 — Session 3 (First Android Test APK)
+- **Completed:** $0.99 streak restore (offered only when yesterday alone was missed and the streak was 3 days or more); app icon and splash; draft Privacy and Terms text, shown until real URLs are set; first release APK (`arm64-v8a` and `armeabi-v7a`, minSdk 29, targetSdk 36).
+- **Fixed:** A database restored without its key locked the app for good; now it is replaced and `allowBackup` is off. The release build crashed at launch because R8 removed a WorkManager constructor; `modules/android-shield/app.plugin.js` now sets `android.r8.strictFullModeForKeepRules=false`.
+- **Verified:** `tsc` clean; 46 Node tests and 108 Kotlin tests pass. On an Android 11 emulator (x86_64 build of the same code): onboarding to the paywall, preview purchase, a habit swap, force-stop and reopen, all four tabs, and Shield blocking against a stand-in app. No crashes.
+- **Not verified:** any real phone; the ARM APK itself has been inspected but not run; the real Instagram, YouTube and TikTok apps; Android 12 and later; real purchases; cloud backup; frame rate; any Swift compile.
+- **Test build limits:** Built with `EXPO_PUBLIC_TATTVA_PREVIEW_COMMERCE=1` (simulated purchases) and the template debug key. Never upload it to a store. A store build with another key needs an uninstall first.
+- **Before a store build:** Drop the unused `SYSTEM_ALERT_WINDOW` and storage permissions that come from the Expo template.
+- **Next Exact Task:** Owner installs the APK and reports whether Reels, Shorts and TikTok are blocked and DMs stay open; then correct `engine/SelectorTable.kt` from real layout dumps.
