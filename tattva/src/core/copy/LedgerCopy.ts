@@ -34,6 +34,7 @@ export const LedgerHomeCopy = {
   habitSwapCta: "Swap",
   habitMinutes: (minutes: number): string => `${minutes} min`,
   urgeCta: "I Feel an Urge",
+  urgeFreeCta: "Craving now? 60-second help, free",
   urgeTitle: "Ride it out for 60 seconds",
   urgeBreatheIn: "Breathe in",
   urgeBreatheOut: "Breathe out",

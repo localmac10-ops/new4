@@ -9,6 +9,7 @@ import type { ReclaimEvent } from "../../core/math/types.ts";
 import { Spacing } from "../../core/tokens/Spacing.ts";
 import { ProgressBar } from "../../core/ui/Controls.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
+import { UrgeHelpLink } from "../ledger/UrgeHelpLink.tsx";
 import type { PlanSkuKey } from "../../services/commerce/StorePricingPort.ts";
 import { ShieldBridge } from "../../services/native-bridge/ShieldBridge.ts";
 import {
@@ -192,6 +193,8 @@ export function OnboardingNavigator() {
           <Pressable testID="onboarding-back" accessibilityRole="button" hitSlop={12} onPress={goBack}>
             <Txt color="textSecondary">{OnboardingDetailCopy.back}</Txt>
           </Pressable>
+        ) : inPaywall ? (
+          <UrgeHelpLink />
         ) : (
           <View />
         )}

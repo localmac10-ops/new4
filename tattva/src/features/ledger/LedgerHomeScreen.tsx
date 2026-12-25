@@ -9,7 +9,7 @@ import { calculateDailyCashCap, calculateUnspentCash, tracksUse } from "../../co
 import type { ReclaimEvent, ReclaimEventType } from "../../core/math/types.ts";
 import { Colors } from "../../core/tokens/Colors.ts";
 import { Radii, Spacing } from "../../core/tokens/Spacing.ts";
-import { PrimaryButton, SecondaryButton } from "../../core/ui/Buttons.tsx";
+import { PrimaryButton } from "../../core/ui/Buttons.tsx";
 import { Card } from "../../core/ui/Surfaces.tsx";
 import { Txt } from "../../core/ui/Txt.tsx";
 import { useGate } from "../paywall/PaywallGate.tsx";
@@ -42,7 +42,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
 
   const now = Date.now();
   const dailyCap = calculateDailyCashCap(profile);
-  // A lapsed Ledger is read-only, so it neither asks about use nor logs it.
+  // Without a plan the Ledger neither asks about use nor logs it.
   const logsUse = app.mode === "active" && tracksUse(profile);
   const usedToday = snapshot.taperLogs.find((l) => l.dayKey === clock.todayKey)?.unitsUsed ?? 0;
   const savableToday = tracksUse(profile) ? calculateUnspentCash(profile, usedToday) : dailyCap;
@@ -55,7 +55,7 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
   };
 
   const swap = (title: string, minutes: number) => {
-    // A lapsed Ledger stays readable; logging new reclaims needs an active plan.
+    // A lapsed Ledger stays readable; logging habit swaps needs an active plan.
     if (!gate.allow("lapsedWinback")) return;
     const eventType: ReclaimEventType = shieldSwapPending ? "shield_completed" : "habit_swap";
     onShieldSwapHandled();
@@ -77,6 +77,9 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
             {LedgerHomeCopy.dayStamp(dayNumber(startedAt, now), streak)}
           </Txt>
         </View>
+
+        {/* First on the screen and never behind the paywall: a craving does not wait. */}
+        <PrimaryButton testID="urge-open" label={LedgerHomeCopy.urgeCta} tone="accentReclaimed" onPress={() => setUrgeOpen(true)} />
 
         {app.mode === "lapsed" ? (
           <Card style={styles.lapsed}>
@@ -131,14 +134,6 @@ export function LedgerHomeScreen({ shieldSwapPending, onShieldSwapHandled }: Led
             </View>
           </View>
         ))}
-
-        <SecondaryButton
-          testID="urge-open"
-          label={LedgerHomeCopy.urgeCta}
-          onPress={() => {
-            if (gate.allow("lapsedWinback")) setUrgeOpen(true);
-          }}
-        />
 
         <Txt variant="title">{LedgerHomeCopy.recentHeader}</Txt>
         {recent.length === 0 ? (
